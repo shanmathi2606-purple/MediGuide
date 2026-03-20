@@ -7,10 +7,10 @@ export const runtime = 'nodejs';
 export async function POST(request: NextRequest) {
   try {
     const body: ChatRequest = await request.json();
-    const { message, role, mode } = body;
+    const { message, role, mode, conversationHistory = [] } = body;
     if (!message?.trim()) return Response.json({ error: 'Message is required' }, { status: 400 });
 
-    const { stream, citations } = await ragQuery(message, role, mode);
+    const { stream, citations } = await ragQuery(message, role, mode, conversationHistory);
     const encoder = new TextEncoder();
     const readable = new ReadableStream({
       async start(controller) {

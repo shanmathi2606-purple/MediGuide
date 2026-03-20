@@ -29,8 +29,14 @@ export async function* streamChat(
   systemPrompt: string,
   userMessage: string,
   context: string,
+  conversationHistory: { role: 'user' | 'assistant'; content: string }[] = [],
 ): AsyncGenerator<string> {
-  const fullPrompt = `${systemPrompt}\n\n--- Context ---\n${context}\n--- End Context ---\n\nQuestion: ${userMessage}`;
+  const historyBlock = conversationHistory.length
+    ? `\n\n--- Conversation History ---\n${conversationHistory
+        .map((entry) => `${entry.role === 'user' ? 'User' : 'Assistant'}: ${entry.content}`)
+        .join('\n')}\n--- End Conversation History ---`
+    : '';
+  const fullPrompt = `${systemPrompt}\n\n--- Context ---\n${context}\n--- End Context ---${historyBlock}\n\nQuestion: ${userMessage}`;
 
   const result = await withRetry(async () => {
     return chatModel.generateContentStream(fullPrompt);

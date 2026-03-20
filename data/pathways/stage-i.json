@@ -1,0 +1,76 @@
+{
+  "stage": "stage-i",
+  "title": "Stage I disease pathway",
+  "description": "Early-stage pathway centered on curative intent and accurate staging.",
+  "nodes": [
+    {
+      "id": "diagnosis",
+      "label": "Confirm diagnosis",
+      "description": "Histologic confirmation, performance status review, and baseline labs before curative planning.",
+      "type": "diagnosis",
+      "guidelineRef": "NCCN Gastric Cancer, initial workup",
+      "citations": [
+        {
+          "id": 1,
+          "source": "NCCN Guidelines",
+          "page": 6,
+          "section": "Initial workup",
+          "excerpt": "Pathologic confirmation and staging evaluation are required before treatment planning."
+        }
+      ]
+    },
+    {
+      "id": "staging",
+      "label": "Clinical staging",
+      "description": "Endoscopic ultrasound and cross-sectional imaging determine T and N status for early disease.",
+      "type": "staging",
+      "guidelineRef": "ESMO, staging recommendations",
+      "citations": [
+        {
+          "id": 2,
+          "source": "ESMO Guidelines",
+          "page": 4,
+          "section": "Staging",
+          "excerpt": "Cross-sectional imaging and endoscopic assessment guide initial management."
+        }
+      ]
+    },
+    {
+      "id": "surgery",
+      "label": "Curative surgery",
+      "description": "Gastrectomy with adequate lymph node dissection remains the backbone for resectable stage I disease.",
+      "type": "surgery",
+      "guidelineRef": "Japanese Gastric Cancer Treatment Guidelines, surgery",
+      "citations": [
+        {
+          "id": 3,
+          "source": "Japanese Gastric Cancer Treatment Guidelines",
+          "page": 21,
+          "section": "Gastrectomy",
+          "excerpt": "D1 or D2 lymphadenectomy is selected according to stage and surgical candidacy."
+        }
+      ]
+    },
+    {
+      "id": "followup",
+      "label": "Surveillance",
+      "description": "Follow-up focuses on recurrence symptoms, nutritional recovery, and imaging as indicated.",
+      "type": "followup",
+      "guidelineRef": "NCCN follow-up recommendations",
+      "citations": [
+        {
+          "id": 4,
+          "source": "NCCN Guidelines",
+          "page": 18,
+          "section": "Surveillance",
+          "excerpt": "Postoperative follow-up includes symptom review, nutritional assessment, and interval imaging when clinically indicated."
+        }
+      ]
+    }
+  ],
+  "edges": [
+    { "id": "e1", "source": "diagnosis", "target": "staging" },
+    { "id": "e2", "source": "staging", "target": "surgery", "label": "resectable" },
+    { "id": "e3", "source": "surgery", "target": "followup" }
+  ]
+}

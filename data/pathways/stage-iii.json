@@ -1,0 +1,76 @@
+{
+  "stage": "stage-iii",
+  "title": "Stage III disease pathway",
+  "description": "High-risk locoregional disease requiring multidisciplinary sequencing and reassessment.",
+  "nodes": [
+    {
+      "id": "confirm",
+      "label": "Multidisciplinary staging",
+      "description": "Assess resectability, nodal burden, nutrition, and comorbidity before aggressive treatment.",
+      "type": "staging",
+      "guidelineRef": "NCCN multidisciplinary evaluation",
+      "citations": [
+        {
+          "id": 1,
+          "source": "NCCN Guidelines",
+          "page": 8,
+          "section": "Multidisciplinary planning",
+          "excerpt": "Patients with locally advanced disease benefit from coordinated staging and treatment planning."
+        }
+      ]
+    },
+    {
+      "id": "systemic",
+      "label": "Neoadjuvant or perioperative therapy",
+      "description": "Systemic therapy is typically used first to improve resectability and treat micrometastatic disease.",
+      "type": "chemotherapy",
+      "guidelineRef": "ESMO systemic therapy",
+      "citations": [
+        {
+          "id": 2,
+          "source": "ESMO Guidelines",
+          "page": 12,
+          "section": "Systemic therapy",
+          "excerpt": "Perioperative chemotherapy is standard for suitable patients with resectable locally advanced gastric cancer."
+        }
+      ]
+    },
+    {
+      "id": "surgery",
+      "label": "Response-based surgery",
+      "description": "Restage after induction therapy and proceed with resection when curative surgery remains feasible.",
+      "type": "surgery",
+      "guidelineRef": "NCCN surgery after induction",
+      "citations": [
+        {
+          "id": 3,
+          "source": "NCCN Guidelines",
+          "page": 14,
+          "section": "Surgical management",
+          "excerpt": "Restaging should guide whether surgery remains appropriate after neoadjuvant therapy."
+        }
+      ]
+    },
+    {
+      "id": "adjuvant",
+      "label": "Adjuvant completion therapy",
+      "description": "Complete planned systemic therapy when tolerated and indicated by pathologic risk.",
+      "type": "chemotherapy",
+      "guidelineRef": "NCCN adjuvant therapy",
+      "citations": [
+        {
+          "id": 4,
+          "source": "NCCN Guidelines",
+          "page": 16,
+          "section": "Postoperative therapy",
+          "excerpt": "Completion of perioperative treatment should be considered after postoperative recovery."
+        }
+      ]
+    }
+  ],
+  "edges": [
+    { "id": "e1", "source": "confirm", "target": "systemic" },
+    { "id": "e2", "source": "systemic", "target": "surgery", "label": "if resectable" },
+    { "id": "e3", "source": "surgery", "target": "adjuvant" }
+  ]
+}

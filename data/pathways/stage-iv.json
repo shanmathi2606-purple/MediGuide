@@ -1,0 +1,76 @@
+{
+  "stage": "stage-iv",
+  "title": "Stage IV disease pathway",
+  "description": "Advanced disease pathway prioritizing symptom control, systemic therapy, and biomarker-driven treatment.",
+  "nodes": [
+    {
+      "id": "biomarkers",
+      "label": "Reconfirm stage and biomarkers",
+      "description": "Review HER2, MSI/MMR, PD-L1, and patient goals before treatment selection.",
+      "type": "diagnosis",
+      "guidelineRef": "NCCN advanced disease workup",
+      "citations": [
+        {
+          "id": 1,
+          "source": "NCCN Guidelines",
+          "page": 20,
+          "section": "Metastatic workup",
+          "excerpt": "Biomarker assessment informs treatment selection in advanced gastric cancer."
+        }
+      ]
+    },
+    {
+      "id": "firstline",
+      "label": "Systemic therapy selection",
+      "description": "Choose first-line therapy based on biomarkers, symptom burden, performance status, and prior treatment.",
+      "type": "chemotherapy",
+      "guidelineRef": "ESMO metastatic disease",
+      "citations": [
+        {
+          "id": 2,
+          "source": "ESMO Guidelines",
+          "page": 15,
+          "section": "Metastatic disease",
+          "excerpt": "Systemic treatment should be individualized according to biology, disease tempo, and fitness."
+        }
+      ]
+    },
+    {
+      "id": "supportive",
+      "label": "Supportive and palliative care",
+      "description": "Integrate symptom management, nutrition support, and goals-of-care discussions early.",
+      "type": "palliative",
+      "guidelineRef": "WHO palliative care principles",
+      "citations": [
+        {
+          "id": 3,
+          "source": "WHO/IARC Publications",
+          "page": 11,
+          "section": "Supportive care",
+          "excerpt": "Palliative care should be integrated alongside disease-directed therapy to improve quality of life."
+        }
+      ]
+    },
+    {
+      "id": "reassess",
+      "label": "Response reassessment",
+      "description": "Re-stage after treatment cycles and shift to subsequent-line therapy or best supportive care as needed.",
+      "type": "followup",
+      "guidelineRef": "NCCN ongoing assessment",
+      "citations": [
+        {
+          "id": 4,
+          "source": "NCCN Guidelines",
+          "page": 23,
+          "section": "Response assessment",
+          "excerpt": "Interval reassessment determines whether to continue, modify, or stop therapy."
+        }
+      ]
+    }
+  ],
+  "edges": [
+    { "id": "e1", "source": "biomarkers", "target": "firstline" },
+    { "id": "e2", "source": "firstline", "target": "reassess" },
+    { "id": "e3", "source": "firstline", "target": "supportive", "label": "parallel supportive care" }
+  ]
+}

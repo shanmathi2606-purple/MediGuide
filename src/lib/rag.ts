@@ -12,6 +12,7 @@ export async function ragQuery(
   question: string,
   role: UserRole,
   mode: ContentMode,
+  conversationHistory: { role: 'user' | 'assistant'; content: string }[] = [],
   sourceFilter?: string,
 ): Promise<RAGStreamResult> {
   const queryEmbedding = await embedText(question);
@@ -48,6 +49,6 @@ export async function ragQuery(
   const systemPrompt = buildSystemPrompt(role, mode);
   const context = buildCitationContext(rankedChunks);
   const citations = extractCitationsFromChunks(rankedChunks);
-  const stream = streamChat(systemPrompt, question, context);
+  const stream = streamChat(systemPrompt, question, context, conversationHistory);
   return { stream, citations };
 }

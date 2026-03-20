@@ -7,6 +7,9 @@ export function ScrollVideo() {
   const videoRef = useRef<HTMLVideoElement>(null);
   const canvasRef = useRef<HTMLCanvasElement>(null);
   const [isReady, setIsReady] = useState(false);
+  const [prefersReducedMotion] = useState(
+    () => typeof window !== 'undefined' && window.matchMedia('(prefers-reduced-motion: reduce)').matches,
+  );
 
   useEffect(() => {
     const video = videoRef.current;
@@ -52,13 +55,6 @@ export function ScrollVideo() {
       window.removeEventListener('resize', resizeCanvas);
     };
   }, []);
-
-  // Reduced motion fallback (SSR-safe)
-  const [prefersReducedMotion, setPrefersReducedMotion] = useState(false);
-  useEffect(() => {
-    setPrefersReducedMotion(window.matchMedia('(prefers-reduced-motion: reduce)').matches);
-  }, []);
-
   if (prefersReducedMotion) {
     return (
       <div className="h-screen flex items-center justify-center bg-gradient-to-br from-gray-900 to-blue-950">

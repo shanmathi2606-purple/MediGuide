@@ -18,19 +18,19 @@ export function useTheme() {
 }
 
 export function ThemeProvider({ children }: { children: ReactNode }) {
-  const [theme, setTheme] = useState<Theme>('light');
+  const [theme, setTheme] = useState<Theme>(() => {
+    if (typeof window === 'undefined') return 'light';
 
-  useEffect(() => {
     const stored = localStorage.getItem('gastric-cancer-prefs');
-    if (stored) {
-      try {
-        const prefs = JSON.parse(stored);
-        if (prefs.theme) setTheme(prefs.theme);
-      } catch {
-        // ignore parse errors
-      }
+    if (!stored) return 'light';
+
+    try {
+      const prefs = JSON.parse(stored) as { theme?: Theme };
+      return prefs.theme ?? 'light';
+    } catch {
+      return 'light';
     }
-  }, []);
+  });
 
   useEffect(() => {
     document.documentElement.classList.toggle('dark', theme === 'dark');

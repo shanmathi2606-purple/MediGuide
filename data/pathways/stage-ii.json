@@ -1,0 +1,76 @@
+{
+  "stage": "stage-ii",
+  "title": "Stage II disease pathway",
+  "description": "Locally advanced but potentially curable disease often requiring multimodality therapy.",
+  "nodes": [
+    {
+      "id": "diag",
+      "label": "Baseline staging and biomarkers",
+      "description": "Confirm stage, nutritional status, and biomarker profile before selecting perioperative treatment.",
+      "type": "diagnosis",
+      "guidelineRef": "NCCN workup",
+      "citations": [
+        {
+          "id": 1,
+          "source": "NCCN Guidelines",
+          "page": 7,
+          "section": "Workup",
+          "excerpt": "Comprehensive staging and multidisciplinary review are recommended prior to definitive therapy."
+        }
+      ]
+    },
+    {
+      "id": "chemo",
+      "label": "Perioperative systemic therapy",
+      "description": "Perioperative chemotherapy is commonly considered for fit patients with stage II disease.",
+      "type": "chemotherapy",
+      "guidelineRef": "ESMO perioperative therapy",
+      "citations": [
+        {
+          "id": 2,
+          "source": "ESMO Guidelines",
+          "page": 10,
+          "section": "Perioperative treatment",
+          "excerpt": "Perioperative therapy should be discussed for resectable locally advanced gastric cancer."
+        }
+      ]
+    },
+    {
+      "id": "resection",
+      "label": "Gastrectomy and node dissection",
+      "description": "Proceed to curative-intent surgery after response assessment or upfront when clinically appropriate.",
+      "type": "surgery",
+      "guidelineRef": "Japanese guidelines, surgery",
+      "citations": [
+        {
+          "id": 3,
+          "source": "Japanese Gastric Cancer Treatment Guidelines",
+          "page": 24,
+          "section": "Surgery for advanced disease",
+          "excerpt": "Curative resection with appropriate lymphadenectomy is recommended when feasible."
+        }
+      ]
+    },
+    {
+      "id": "surveillance",
+      "label": "Post-treatment follow-up",
+      "description": "Monitor recurrence risk, postoperative nutrition, and treatment toxicity recovery.",
+      "type": "followup",
+      "guidelineRef": "NCCN surveillance",
+      "citations": [
+        {
+          "id": 4,
+          "source": "NCCN Guidelines",
+          "page": 19,
+          "section": "Surveillance",
+          "excerpt": "Surveillance should be individualized according to disease status, symptoms, and treatment course."
+        }
+      ]
+    }
+  ],
+  "edges": [
+    { "id": "e1", "source": "diag", "target": "chemo" },
+    { "id": "e2", "source": "chemo", "target": "resection", "label": "restaging supports surgery" },
+    { "id": "e3", "source": "resection", "target": "surveillance" }
+  ]
+}
