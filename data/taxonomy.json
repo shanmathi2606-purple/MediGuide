@@ -1,0 +1,18 @@
+{
+  "topics": [
+    "staging", "tnm", "ajcc", "diagnosis", "endoscopy", "biopsy",
+    "surgery", "gastrectomy", "lymphadenectomy", "resection",
+    "chemotherapy", "neoadjuvant", "adjuvant", "perioperative",
+    "immunotherapy", "pembrolizumab", "nivolumab", "checkpoint inhibitor",
+    "radiation", "radiotherapy", "chemoradiation",
+    "targeted therapy", "trastuzumab", "her2", "ramucirumab",
+    "palliative care", "supportive care", "hospice",
+    "prognosis", "survival", "recurrence", "metastasis",
+    "screening", "prevention", "risk factors", "h. pylori",
+    "biomarkers", "msi", "microsatellite", "pd-l1", "ebv",
+    "classification", "lauren", "histology", "adenocarcinoma",
+    "first-line", "second-line", "third-line",
+    "follow-up", "surveillance", "imaging", "ct scan", "pet scan",
+    "nutrition", "quality of life", "side effects"
+  ]
+}
