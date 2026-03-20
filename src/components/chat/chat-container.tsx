@@ -238,14 +238,14 @@ export function ChatContainer() {
         />
       </div>
 
-      <section className="flex min-w-0 flex-1 flex-col rounded-[2rem] border border-slate-200 bg-[linear-gradient(180deg,rgba(240,253,250,0.95),rgba(255,255,255,0.98))] p-4 shadow-sm dark:border-slate-800 dark:bg-[linear-gradient(180deg,rgba(15,23,42,0.95),rgba(2,6,23,0.98))]">
-        <div className="mb-4 flex flex-col gap-4 border-b border-slate-200 pb-4 dark:border-slate-800 lg:flex-row lg:items-center lg:justify-between">
+      <section className="flex min-w-0 flex-1 flex-col rounded-xl border border-[var(--border)] bg-[var(--bg)] p-4 shadow-[var(--shadow-sm)]">
+        <div className="mb-4 flex flex-col gap-4 border-b border-[var(--border)] pb-4 lg:flex-row lg:items-center lg:justify-between">
           <div>
-            <p className="text-xs font-semibold uppercase tracking-[0.35em] text-teal-600 dark:text-teal-300">
+            <p className="text-xs font-semibold uppercase tracking-[0.35em] text-[var(--accent-text)]">
               Task 16
             </p>
-            <h1 className="mt-2 text-3xl font-semibold text-slate-900 dark:text-white">Clinical Q&A</h1>
-            <p className="mt-2 max-w-2xl text-sm text-slate-600 dark:text-slate-300">
+            <h1 className="mt-2 font-[family-name:var(--font-display)] text-3xl font-semibold text-[var(--fg)]">Clinical Q&A</h1>
+            <p className="mt-2 max-w-2xl text-sm text-[var(--fg-secondary)]">
               Ask in clinical mode for guideline-style answers or switch to simplified mode for patient-friendly explanations.
             </p>
           </div>
@@ -255,7 +255,7 @@ export function ChatContainer() {
               type="button"
               onClick={() => void exportConversation()}
               disabled={!messages.length}
-              className="rounded-full border border-slate-300 px-4 py-2 text-sm font-medium text-slate-700 transition hover:border-teal-400 hover:text-teal-700 disabled:cursor-not-allowed disabled:opacity-50 dark:border-slate-700 dark:text-slate-200"
+              className="rounded-xl border border-[var(--border-strong)] px-4 py-2 text-sm font-medium text-[var(--fg-secondary)] transition hover:border-[var(--accent-glow)] hover:text-[var(--accent-text)] disabled:cursor-not-allowed disabled:opacity-50"
             >
               Export PDF
             </button>
@@ -263,7 +263,7 @@ export function ChatContainer() {
         </div>
 
         {capacityWarning ? (
-          <div className="mb-4 rounded-2xl border border-amber-200 bg-amber-50 px-4 py-3 text-sm text-amber-800 dark:border-amber-900/60 dark:bg-amber-950/40 dark:text-amber-200">
+          <div className="mb-4 rounded-xl border border-amber-200 bg-amber-50 px-4 py-3 text-sm text-amber-800 dark:border-amber-900/60 dark:bg-amber-950/40 dark:text-amber-200">
             {capacityWarning}
           </div>
         ) : null}
@@ -281,9 +281,9 @@ export function ChatContainer() {
 
         <SuggestedQuestions onSelect={(question) => void handleSend(question)} />
 
-        <div className="mt-4 flex-1 space-y-4 overflow-y-auto rounded-[2rem] bg-white/70 p-4 dark:bg-slate-950/40">
+        <div className="mt-4 flex-1 space-y-4 overflow-y-auto rounded-xl bg-[var(--bg-secondary)]/40 p-4">
           {messages.length === 0 ? (
-            <div className="flex h-full min-h-64 items-center justify-center rounded-[2rem] border border-dashed border-slate-300 p-8 text-center text-sm text-slate-500 dark:border-slate-700 dark:text-slate-400">
+            <div className="flex h-full min-h-64 items-center justify-center rounded-xl border border-dashed border-[var(--border-strong)] p-8 text-center text-sm text-[var(--fg-muted)]">
               Start with a focused question about diagnosis, staging, treatment sequencing, biomarkers, or survivorship.
             </div>
           ) : (

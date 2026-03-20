@@ -6,38 +6,34 @@ const FEATURES = [
   {
     title: 'Q&A Chat',
     description: 'Ask clinical questions and get evidence-based answers with source citations',
-    icon: '\u{1F4AC}',
-    gradient: 'from-blue-500 to-cyan-500',
+    indicator: 'bg-gradient-to-br from-amber-400 to-orange-500',
   },
   {
     title: 'Compare Guidelines',
     description: 'Side-by-side comparison of NCCN, ESMO, and Japanese guidelines',
-    icon: '\u2696\uFE0F',
-    gradient: 'from-purple-500 to-pink-500',
+    indicator: 'bg-gradient-to-br from-orange-400 to-amber-600',
   },
   {
     title: 'Treatment Pathways',
     description: 'Interactive flowcharts for stage-specific treatment decisions',
-    icon: '\u{1F52C}',
-    gradient: 'from-emerald-500 to-teal-500',
+    indicator: 'bg-gradient-to-br from-teal-400 to-emerald-500',
   },
   {
     title: 'Dashboard',
     description: 'Track your queries, popular topics, and most referenced sources',
-    icon: '\u{1F4CA}',
-    gradient: 'from-amber-500 to-orange-500',
+    indicator: 'bg-gradient-to-br from-rose-400 to-orange-500',
   },
 ];
 
 export function FeaturesGrid() {
   return (
-    <section className="py-24 px-6 bg-white dark:bg-gray-950">
+    <section className="py-24 px-6 bg-[var(--bg)]">
       <div className="max-w-6xl mx-auto">
         <motion.h2
           initial={{ opacity: 0, y: 20 }}
           whileInView={{ opacity: 1, y: 0 }}
           viewport={{ once: true }}
-          className="text-3xl md:text-4xl font-bold text-center mb-16 text-gray-900 dark:text-white"
+          className="text-3xl md:text-4xl font-[family-name:var(--font-display)] font-semibold text-center mb-16 text-[var(--fg)]"
         >
           Everything You Need
         </motion.h2>
@@ -49,17 +45,19 @@ export function FeaturesGrid() {
               whileInView={{ opacity: 1, y: 0 }}
               viewport={{ once: true }}
               transition={{ delay: i * 0.1 }}
-              className="group relative p-8 rounded-2xl border border-gray-200 dark:border-gray-800 bg-gray-50 dark:bg-gray-900/50 hover:border-gray-300 dark:hover:border-gray-700 transition-all duration-300"
+              className="group relative p-8 rounded-2xl border border-[var(--border)] bg-[var(--bg-card)] hover:border-[var(--border-strong)] hover:shadow-[var(--shadow-md)] transition-all duration-300 hover:-translate-y-0.5"
             >
-              <div className={`w-12 h-12 rounded-xl bg-gradient-to-br ${feature.gradient} flex items-center justify-center text-2xl mb-4`}>
-                {feature.icon}
+              <div className="flex items-start gap-4">
+                <div className={`w-10 h-10 rounded-xl ${feature.indicator} shrink-0 opacity-90 group-hover:opacity-100 transition-opacity`} />
+                <div>
+                  <h3 className="text-xl font-semibold text-[var(--fg)] mb-2">
+                    {feature.title}
+                  </h3>
+                  <p className="text-[var(--fg-secondary)] leading-relaxed">
+                    {feature.description}
+                  </p>
+                </div>
               </div>
-              <h3 className="text-xl font-semibold text-gray-900 dark:text-white mb-2">
-                {feature.title}
-              </h3>
-              <p className="text-gray-600 dark:text-gray-400 leading-relaxed">
-                {feature.description}
-              </p>
             </motion.div>
           ))}
         </div>

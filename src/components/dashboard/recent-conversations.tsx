@@ -9,7 +9,7 @@ interface RecentConversationsProps {
 
 export function RecentConversations({ conversations }: RecentConversationsProps) {
   if (!conversations.length) {
-    return <p className="text-sm text-slate-500 dark:text-slate-400">No saved conversations yet.</p>;
+    return <p className="text-sm text-[var(--fg-muted)]">No saved conversations yet.</p>;
   }
 
   return (
@@ -18,10 +18,10 @@ export function RecentConversations({ conversations }: RecentConversationsProps)
         <Link
           key={conversation.id}
           href="/chat"
-          className="block rounded-[1.5rem] border border-slate-200 bg-white px-4 py-4 transition hover:border-teal-400 dark:border-slate-800 dark:bg-slate-950"
+          className="block rounded-xl border border-[var(--border)] bg-[var(--bg-card)] px-4 py-4 transition hover:border-[var(--accent-glow)] hover:shadow-[var(--shadow-sm)]"
         >
-          <p className="text-sm font-medium text-slate-900 dark:text-white">{conversation.title}</p>
-          <p className="mt-2 text-xs text-slate-500 dark:text-slate-400">
+          <p className="text-sm font-medium text-[var(--fg)]">{conversation.title}</p>
+          <p className="mt-2 text-xs text-[var(--fg-muted)]">
             Updated {new Date(conversation.updatedAt).toLocaleString()}
           </p>
         </Link>

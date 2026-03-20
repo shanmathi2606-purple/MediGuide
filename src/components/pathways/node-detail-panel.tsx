@@ -9,11 +9,11 @@ interface NodeDetailPanelProps {
 
 export function NodeDetailPanel({ node, onClose }: NodeDetailPanelProps) {
   return (
-    <aside className="rounded-[2rem] border border-slate-200 bg-white p-5 dark:border-slate-800 dark:bg-slate-950">
+    <aside className="rounded-2xl border border-[var(--border)] bg-[var(--bg-card)] p-5">
       <div className="mb-4 flex items-start justify-between gap-4">
         <div>
-          <p className="text-xs font-semibold uppercase tracking-[0.3em] text-teal-600 dark:text-teal-300">Node detail</p>
-          <h2 className="mt-2 text-xl font-semibold text-slate-900 dark:text-white">
+          <p className="text-xs font-semibold uppercase tracking-[0.3em] text-[var(--accent)]">Node detail</p>
+          <h2 className="mt-2 font-[family-name:var(--font-display)] text-xl font-semibold text-[var(--fg)]">
             {node?.label || 'Select a pathway node'}
           </h2>
         </div>
@@ -21,7 +21,7 @@ export function NodeDetailPanel({ node, onClose }: NodeDetailPanelProps) {
           <button
             type="button"
             onClick={onClose}
-            className="rounded-full border border-slate-200 px-3 py-1 text-sm dark:border-slate-700"
+            className="rounded-full border border-[var(--border)] px-3 py-1 text-sm text-[var(--fg-muted)] transition hover:text-[var(--fg)]"
           >
             Clear
           </button>
@@ -29,19 +29,19 @@ export function NodeDetailPanel({ node, onClose }: NodeDetailPanelProps) {
       </div>
 
       {node ? (
-        <div className="space-y-4 text-sm text-slate-600 dark:text-slate-300">
+        <div className="space-y-4 text-sm text-[var(--fg-secondary)]">
           <p>{node.description}</p>
-          <div className="rounded-2xl bg-slate-50 p-4 dark:bg-slate-900">
-            <p className="text-xs font-semibold uppercase tracking-[0.25em] text-slate-400">Guideline reference</p>
-            <p className="mt-2 font-medium text-slate-900 dark:text-white">{node.guidelineRef}</p>
+          <div className="rounded-2xl bg-[var(--bg-secondary)] p-4">
+            <p className="text-xs font-semibold uppercase tracking-[0.25em] text-[var(--fg-muted)]">Guideline reference</p>
+            <p className="mt-2 font-medium text-[var(--fg)]">{node.guidelineRef}</p>
           </div>
           <div className="space-y-3">
             {node.citations.map((citation) => (
-              <div key={`${node.id}-${citation.id}`} className="rounded-2xl border border-slate-200 p-4 dark:border-slate-800">
-                <p className="font-medium text-slate-900 dark:text-white">
+              <div key={`${node.id}-${citation.id}`} className="rounded-2xl border border-[var(--border)] p-4">
+                <p className="font-medium text-[var(--fg)]">
                   [{citation.id}] {citation.source}
                 </p>
-                <p className="mt-1 text-xs text-slate-500 dark:text-slate-400">
+                <p className="mt-1 text-xs text-[var(--fg-muted)]">
                   Page {citation.page}, {citation.section}
                 </p>
                 <p className="mt-2">{citation.excerpt}</p>
@@ -50,7 +50,7 @@ export function NodeDetailPanel({ node, onClose }: NodeDetailPanelProps) {
           </div>
         </div>
       ) : (
-        <p className="text-sm text-slate-500 dark:text-slate-400">
+        <p className="text-sm text-[var(--fg-muted)]">
           Use the flowchart to inspect a step in the treatment pathway.
         </p>
       )}

@@ -18,7 +18,7 @@ export function ChatInput({ disabled, onSend }: ChatInputProps) {
   };
 
   return (
-    <div className="rounded-[2rem] border border-slate-200 bg-white p-3 shadow-lg dark:border-slate-800 dark:bg-slate-950">
+    <div className="rounded-xl border border-[var(--border)] bg-[var(--bg)] p-3 shadow-[var(--shadow-md)]">
       <textarea
         value={value}
         onChange={(event) => setValue(event.target.value)}
@@ -29,16 +29,16 @@ export function ChatInput({ disabled, onSend }: ChatInputProps) {
           }
         }}
         placeholder="Ask about staging, surgery, systemic therapy, surveillance, or prognosis."
-        className="min-h-28 w-full resize-none border-0 bg-transparent px-2 py-2 text-sm text-slate-900 outline-none placeholder:text-slate-400 dark:text-slate-100"
+        className="min-h-28 w-full resize-none border-0 bg-transparent px-2 py-2 text-sm text-[var(--fg)] outline-none placeholder:text-stone-400"
         disabled={disabled}
       />
       <div className="mt-3 flex items-center justify-between gap-4">
-        <p className="text-xs text-slate-500 dark:text-slate-400">Press Enter to send. Shift+Enter adds a new line.</p>
+        <p className="text-xs text-[var(--fg-muted)]">Press Enter to send. Shift+Enter adds a new line.</p>
         <button
           type="button"
           onClick={() => void submit()}
           disabled={disabled || !value.trim()}
-          className="rounded-full bg-teal-600 px-4 py-2 text-sm font-semibold text-white transition hover:bg-teal-500 disabled:cursor-not-allowed disabled:bg-slate-300 dark:disabled:bg-slate-700"
+          className="rounded-xl bg-[var(--accent)] px-4 py-2 text-sm font-semibold text-white transition hover:bg-[var(--accent-hover)] disabled:cursor-not-allowed disabled:opacity-50"
         >
           {disabled ? 'Streaming...' : 'Send'}
         </button>

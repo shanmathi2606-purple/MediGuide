@@ -55,12 +55,15 @@ export function ScrollVideo() {
       window.removeEventListener('resize', resizeCanvas);
     };
   }, []);
+
   if (prefersReducedMotion) {
     return (
-      <div className="h-screen flex items-center justify-center bg-gradient-to-br from-gray-900 to-blue-950">
+      <div className="h-screen flex items-center justify-center bg-gradient-to-br from-stone-950 to-stone-900">
         <div className="text-center">
-          <h1 className="text-5xl font-bold text-white mb-4">GastroGuide AI</h1>
-          <p className="text-xl text-blue-200">AI-Powered Gastric Cancer Clinical Guidelines</p>
+          <h1 className="text-5xl font-[family-name:var(--font-display)] font-semibold text-white mb-4">
+            GastroGuide AI
+          </h1>
+          <p className="text-xl text-amber-200/80">AI-Powered Gastric Cancer Clinical Guidelines</p>
         </div>
       </div>
     );
@@ -82,8 +85,8 @@ export function ScrollVideo() {
           className={`absolute inset-0 w-full h-full object-cover transition-opacity duration-700 ${isReady ? 'opacity-100' : 'opacity-0'}`}
         />
         {!isReady && (
-          <div className="absolute inset-0 bg-gray-950 flex items-center justify-center">
-            <div className="w-8 h-8 border-2 border-blue-500 border-t-transparent rounded-full animate-spin" />
+          <div className="absolute inset-0 bg-stone-950 flex items-center justify-center">
+            <div className="w-8 h-8 border-2 border-amber-500 border-t-transparent rounded-full animate-spin" />
           </div>
         )}
       </div>

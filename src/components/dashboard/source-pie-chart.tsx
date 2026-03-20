@@ -2,7 +2,7 @@
 
 import { Cell, Pie, PieChart, ResponsiveContainer, Tooltip } from 'recharts';
 
-const COLORS = ['#0f766e', '#0ea5e9', '#7c3aed', '#ef4444', '#f59e0b', '#10b981'];
+const COLORS = ['#c2652a', '#e8923a', '#a8561f', '#d4a574', '#78716c', '#57534e'];
 
 interface SourcePieChartProps {
   data: Record<string, number>;
@@ -12,7 +12,7 @@ export function SourcePieChart({ data }: SourcePieChartProps) {
   const rows = Object.entries(data).map(([name, value]) => ({ name, value }));
 
   if (!rows.length) {
-    return <p className="text-sm text-slate-500 dark:text-slate-400">No source data yet.</p>;
+    return <p className="text-sm text-[var(--fg-muted)]">No source data yet.</p>;
   }
 
   return (
@@ -29,7 +29,7 @@ export function SourcePieChart({ data }: SourcePieChartProps) {
       </ResponsiveContainer>
       <div className="mt-4 flex flex-wrap gap-3">
         {rows.map((entry, index) => (
-          <div key={entry.name} className="flex items-center gap-2 text-sm text-slate-600 dark:text-slate-300">
+          <div key={entry.name} className="flex items-center gap-2 text-sm text-[var(--fg-secondary)]">
             <span
               className="h-3 w-3 rounded-full"
               style={{ backgroundColor: COLORS[index % COLORS.length] }}

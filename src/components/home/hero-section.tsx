@@ -24,9 +24,9 @@ export function HeroSection() {
           initial={{ opacity: 0, y: 30 }}
           animate={{ opacity: 1, y: 0 }}
           transition={{ duration: 0.8, delay: 0.2 }}
-          className="text-5xl md:text-7xl font-bold text-white mb-6 leading-tight"
+          className="text-5xl md:text-7xl font-[family-name:var(--font-display)] font-semibold text-white mb-6 leading-tight"
         >
-          <span className="bg-clip-text text-transparent bg-gradient-to-r from-blue-400 via-purple-400 to-cyan-400">
+          <span className="bg-clip-text text-transparent bg-gradient-to-r from-amber-200 via-orange-300 to-amber-400">
             GastroGuide AI
           </span>
         </motion.h1>
@@ -34,7 +34,7 @@ export function HeroSection() {
           initial={{ opacity: 0, y: 20 }}
           animate={{ opacity: 1, y: 0 }}
           transition={{ duration: 0.8, delay: 0.4 }}
-          className="text-xl md:text-2xl text-blue-100/80 max-w-2xl mx-auto"
+          className="text-xl md:text-2xl text-amber-100/80 max-w-2xl mx-auto"
         >
           AI-Powered Gastric Cancer Clinical Guidelines at Your Fingertips
         </motion.p>
@@ -44,7 +44,7 @@ export function HeroSection() {
           transition={{ duration: 1, delay: 1.2 }}
           className="mt-12"
         >
-          <svg className="w-6 h-6 mx-auto text-white/50 animate-bounce" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+          <svg className="w-6 h-6 mx-auto text-stone-400/60 animate-bounce" fill="none" viewBox="0 0 24 24" stroke="currentColor">
             <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M19 14l-7 7m0 0l-7-7m7 7V3" />
           </svg>
         </motion.div>

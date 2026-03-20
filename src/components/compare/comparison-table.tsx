@@ -14,7 +14,7 @@ interface ComparisonTableProps {
 export function ComparisonTable({ content, citationsA, citationsB, isLoading }: ComparisonTableProps) {
   if (isLoading) {
     return (
-      <div className="rounded-[2rem] border border-dashed border-slate-300 p-8 text-sm text-slate-500 dark:border-slate-700 dark:text-slate-400">
+      <div className="rounded-2xl border border-dashed border-[var(--border)] p-8 text-sm text-[var(--fg-muted)]">
         Generating comparison from the selected sources.
       </div>
     );
@@ -22,7 +22,7 @@ export function ComparisonTable({ content, citationsA, citationsB, isLoading }: 
 
   if (!content) {
     return (
-      <div className="rounded-[2rem] border border-dashed border-slate-300 p-8 text-sm text-slate-500 dark:border-slate-700 dark:text-slate-400">
+      <div className="rounded-2xl border border-dashed border-[var(--border)] p-8 text-sm text-[var(--fg-muted)]">
         Pick two sources and a topic to generate a side-by-side comparison.
       </div>
     );
@@ -30,8 +30,8 @@ export function ComparisonTable({ content, citationsA, citationsB, isLoading }: 
 
   return (
     <div className="space-y-6">
-      <div className="rounded-[2rem] border border-slate-200 bg-white p-6 dark:border-slate-800 dark:bg-slate-950">
-        <div className="prose prose-sm max-w-none dark:prose-invert">
+      <div className="rounded-2xl border border-[var(--border)] bg-[var(--bg-card)] p-6">
+        <div className="prose-custom max-w-none">
           <ReactMarkdown remarkPlugins={[remarkGfm]}>{content}</ReactMarkdown>
         </div>
       </div>
@@ -46,21 +46,21 @@ export function ComparisonTable({ content, citationsA, citationsB, isLoading }: 
 
 function CitationList({ title, items }: { title: string; items: Citation[] }) {
   return (
-    <div className="rounded-[2rem] border border-slate-200 bg-white p-6 dark:border-slate-800 dark:bg-slate-950">
-      <h3 className="text-lg font-semibold text-slate-900 dark:text-white">{title}</h3>
+    <div className="rounded-2xl border border-[var(--border)] bg-[var(--bg-card)] p-6">
+      <h3 className="text-lg font-semibold text-[var(--fg)]">{title}</h3>
       <div className="mt-4 space-y-3">
         {items.length === 0 ? (
-          <p className="text-sm text-slate-500 dark:text-slate-400">No citations returned.</p>
+          <p className="text-sm text-[var(--fg-muted)]">No citations returned.</p>
         ) : (
           items.map((citation) => (
-            <div key={`${title}-${citation.id}`} className="rounded-2xl bg-slate-50 p-4 text-sm dark:bg-slate-900">
-              <p className="font-medium text-slate-900 dark:text-white">
+            <div key={`${title}-${citation.id}`} className="rounded-2xl bg-[var(--bg-secondary)] p-4 text-sm">
+              <p className="font-medium text-[var(--fg)]">
                 [{citation.id}] {citation.source}
               </p>
-              <p className="mt-1 text-slate-500 dark:text-slate-400">
+              <p className="mt-1 text-[var(--fg-muted)]">
                 Page {citation.page}, {citation.section}
               </p>
-              <p className="mt-2 text-slate-700 dark:text-slate-200">{citation.excerpt}</p>
+              <p className="mt-2 text-[var(--fg-secondary)]">{citation.excerpt}</p>
             </div>
           ))
         )}

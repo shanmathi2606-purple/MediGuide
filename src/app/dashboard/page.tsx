@@ -21,9 +21,9 @@ export default function DashboardPage() {
   return (
     <div className="mx-auto max-w-7xl px-4 py-8 lg:px-6">
       <div className="mb-8 flex max-w-3xl flex-col gap-3">
-        <p className="text-xs font-semibold uppercase tracking-[0.35em] text-teal-600 dark:text-teal-300">Task 17</p>
-        <h1 className="text-4xl font-semibold text-slate-900 dark:text-white">Usage dashboard</h1>
-        <p className="text-sm text-slate-600 dark:text-slate-300">
+        <p className="text-xs font-semibold uppercase tracking-[0.35em] text-[var(--accent)]">Analytics</p>
+        <h1 className="font-[family-name:var(--font-display)] text-4xl font-semibold text-[var(--fg)]">Usage dashboard</h1>
+        <p className="text-sm text-[var(--fg-secondary)]">
           Local-only analytics from IndexedDB. Nothing here depends on a remote analytics service.
         </p>
       </div>
@@ -43,25 +43,25 @@ export default function DashboardPage() {
       </div>
 
       <div className="mt-6 grid gap-6 xl:grid-cols-[1.3fr_1fr]">
-        <div className="rounded-[2rem] border border-slate-200 bg-white p-6 dark:border-slate-800 dark:bg-slate-950">
-          <h2 className="text-xl font-semibold text-slate-900 dark:text-white">Popular topics</h2>
-          <p className="mt-2 text-sm text-slate-500 dark:text-slate-400">Keyword extraction from your questions.</p>
+        <div className="rounded-2xl border border-[var(--border)] bg-[var(--bg-card)] p-6 shadow-[var(--shadow-sm)]">
+          <h2 className="font-[family-name:var(--font-display)] text-xl font-semibold text-[var(--fg)]">Popular topics</h2>
+          <p className="mt-2 text-sm text-[var(--fg-secondary)]">Keyword extraction from your questions.</p>
           <div className="mt-6">
             <TopicChart data={stats?.topicCounts ?? {}} />
           </div>
         </div>
 
-        <div className="rounded-[2rem] border border-slate-200 bg-white p-6 dark:border-slate-800 dark:bg-slate-950">
-          <h2 className="text-xl font-semibold text-slate-900 dark:text-white">Most referenced sources</h2>
-          <p className="mt-2 text-sm text-slate-500 dark:text-slate-400">Guidelines cited across saved answers.</p>
+        <div className="rounded-2xl border border-[var(--border)] bg-[var(--bg-card)] p-6 shadow-[var(--shadow-sm)]">
+          <h2 className="font-[family-name:var(--font-display)] text-xl font-semibold text-[var(--fg)]">Most referenced sources</h2>
+          <p className="mt-2 text-sm text-[var(--fg-secondary)]">Guidelines cited across saved answers.</p>
           <div className="mt-6">
             <SourcePieChart data={stats?.sourceCounts ?? {}} />
           </div>
         </div>
       </div>
 
-      <div className="mt-6 rounded-[2rem] border border-slate-200 bg-white p-6 dark:border-slate-800 dark:bg-slate-950">
-        <h2 className="text-xl font-semibold text-slate-900 dark:text-white">Recent conversations</h2>
+      <div className="mt-6 rounded-2xl border border-[var(--border)] bg-[var(--bg-card)] p-6 shadow-[var(--shadow-sm)]">
+        <h2 className="font-[family-name:var(--font-display)] text-xl font-semibold text-[var(--fg)]">Recent conversations</h2>
         <div className="mt-6">
           <RecentConversations conversations={conversations} />
         </div>

@@ -20,27 +20,27 @@ export function ConversationSidebar({
   onRoleChange,
 }: ConversationSidebarProps) {
   return (
-    <aside className="flex h-full w-full max-w-xs flex-col rounded-[2rem] border border-slate-200 bg-white/90 p-4 shadow-sm dark:border-slate-800 dark:bg-slate-950/90">
+    <aside className="flex h-full w-full max-w-xs flex-col rounded-xl border border-[var(--border)] bg-[var(--bg-secondary)] p-4 shadow-[var(--shadow-sm)]">
       <div className="mb-4 flex items-center justify-between gap-3">
         <div>
-          <p className="text-xs font-semibold uppercase tracking-[0.3em] text-slate-400">Workspace</p>
-          <h2 className="mt-1 text-lg font-semibold text-slate-900 dark:text-white">Conversations</h2>
+          <p className="text-xs font-semibold uppercase tracking-[0.3em] text-[var(--fg-muted)]">Workspace</p>
+          <h2 className="mt-1 font-[family-name:var(--font-display)] text-lg font-semibold text-[var(--fg)]">Conversations</h2>
         </div>
         <button
           type="button"
           onClick={onNew}
-          className="rounded-full bg-teal-600 px-3 py-2 text-sm font-semibold text-white hover:bg-teal-500"
+          className="rounded-xl bg-[var(--accent)] px-3 py-2 text-sm font-semibold text-white transition hover:bg-[var(--accent-hover)]"
         >
           New
         </button>
       </div>
 
       <label className="mb-4 block">
-        <span className="mb-2 block text-xs font-semibold uppercase tracking-[0.25em] text-slate-400">Audience</span>
+        <span className="mb-2 block text-xs font-semibold uppercase tracking-[0.25em] text-[var(--fg-muted)]">Audience</span>
         <select
           value={role}
           onChange={(event) => onRoleChange(event.target.value as UserRole)}
-          className="w-full rounded-2xl border border-slate-200 bg-white px-3 py-3 text-sm text-slate-900 outline-none dark:border-slate-800 dark:bg-slate-900 dark:text-slate-100"
+          className="w-full rounded-xl border border-[var(--border)] bg-[var(--bg-card)] px-3 py-3 text-sm text-[var(--fg)] outline-none"
         >
           <option value="patient">Patient</option>
           <option value="student">Student</option>
@@ -51,7 +51,7 @@ export function ConversationSidebar({
 
       <div className="min-h-0 flex-1 space-y-2 overflow-y-auto pr-1">
         {conversations.length === 0 ? (
-          <div className="rounded-3xl border border-dashed border-slate-300 px-4 py-6 text-sm text-slate-500 dark:border-slate-700 dark:text-slate-400">
+          <div className="rounded-xl border border-dashed border-[var(--border-strong)] px-4 py-6 text-sm text-[var(--fg-muted)]">
             Your saved chats will appear here.
           </div>
         ) : (
@@ -60,14 +60,14 @@ export function ConversationSidebar({
               key={conversation.id}
               type="button"
               onClick={() => onSelect(conversation.id)}
-              className={`w-full rounded-3xl px-4 py-3 text-left transition ${
+              className={`w-full rounded-xl px-4 py-3 text-left transition ${
                 conversation.id === activeId
-                  ? 'bg-slate-900 text-white'
-                  : 'border border-slate-200 bg-slate-50 text-slate-700 hover:border-teal-300 hover:text-slate-900 dark:border-slate-800 dark:bg-slate-900 dark:text-slate-200'
+                  ? 'bg-[var(--accent-soft)] text-[var(--accent-text)]'
+                  : 'text-[var(--fg-secondary)] hover:bg-[var(--bg-card)]'
               }`}
             >
               <p className="line-clamp-2 text-sm font-medium">{conversation.title}</p>
-              <p className={`mt-2 text-xs ${conversation.id === activeId ? 'text-slate-300' : 'text-slate-400'}`}>
+              <p className={`mt-2 text-xs ${conversation.id === activeId ? 'text-[var(--accent-text)] opacity-70' : 'text-[var(--fg-muted)]'}`}>
                 {new Date(conversation.updatedAt).toLocaleString()}
               </p>
             </button>

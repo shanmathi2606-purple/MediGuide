@@ -49,14 +49,14 @@ export function CompareContainer() {
   return (
     <div className="mx-auto max-w-7xl px-4 py-8 lg:px-6">
       <div className="mb-8 max-w-3xl">
-        <p className="text-xs font-semibold uppercase tracking-[0.35em] text-teal-600 dark:text-teal-300">Task 18</p>
-        <h1 className="mt-2 text-4xl font-semibold text-slate-900 dark:text-white">Guideline comparison tool</h1>
-        <p className="mt-3 text-sm text-slate-600 dark:text-slate-300">
+        <p className="text-xs font-semibold uppercase tracking-[0.35em] text-[var(--accent)]">Compare</p>
+        <h1 className="mt-2 font-[family-name:var(--font-display)] text-4xl font-semibold text-[var(--fg)]">Guideline comparison tool</h1>
+        <p className="mt-3 text-sm text-[var(--fg-secondary)]">
           Compare two guidance sources on the same topic using the current RAG backend and Gemini synthesis.
         </p>
       </div>
 
-      <div className="grid gap-4 rounded-[2rem] border border-slate-200 bg-[linear-gradient(180deg,rgba(240,253,250,0.95),rgba(255,255,255,0.98))] p-5 dark:border-slate-800 dark:bg-[linear-gradient(180deg,rgba(15,23,42,0.95),rgba(2,6,23,0.98))] lg:grid-cols-[1fr_1fr_0.9fr_auto] lg:items-end">
+      <div className="grid gap-4 rounded-2xl border border-[var(--border)] bg-[var(--bg-card)] p-5 shadow-[var(--shadow-sm)] lg:grid-cols-[1fr_1fr_0.9fr_auto] lg:items-end">
         <SourceSelector label="Source A" value={sourceA} exclude={sourceB} onChange={setSourceA} />
         <SourceSelector label="Source B" value={sourceB} exclude={sourceA} onChange={setSourceB} />
         <TopicSelector value={topic} onChange={setTopic} />
@@ -64,7 +64,7 @@ export function CompareContainer() {
           type="button"
           onClick={() => void generate()}
           disabled={isLoading}
-          className="h-12 rounded-full bg-teal-600 px-5 text-sm font-semibold text-white hover:bg-teal-500 disabled:cursor-not-allowed disabled:bg-slate-400"
+          className="h-12 rounded-xl bg-[var(--accent)] px-5 text-sm font-semibold text-white hover:bg-[var(--accent-hover)] disabled:cursor-not-allowed disabled:opacity-50"
         >
           {isLoading ? 'Comparing...' : 'Compare'}
         </button>

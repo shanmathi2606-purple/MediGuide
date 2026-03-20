@@ -13,7 +13,7 @@ export function TopicChart({ data }: TopicChartProps) {
     .slice(0, 8);
 
   if (!rows.length) {
-    return <p className="text-sm text-slate-500 dark:text-slate-400">No topic data yet.</p>;
+    return <p className="text-sm text-[var(--fg-muted)]">No topic data yet.</p>;
   }
 
   return (
@@ -24,7 +24,7 @@ export function TopicChart({ data }: TopicChartProps) {
           <XAxis dataKey="topic" tick={{ fontSize: 12 }} interval={0} angle={-18} height={60} />
           <YAxis allowDecimals={false} tick={{ fontSize: 12 }} />
           <Tooltip />
-          <Bar dataKey="count" fill="#0f766e" radius={[10, 10, 0, 0]} />
+          <Bar dataKey="count" fill="#c2652a" radius={[10, 10, 0, 0]} />
         </BarChart>
       </ResponsiveContainer>
     </div>

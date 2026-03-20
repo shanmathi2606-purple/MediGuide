@@ -48,8 +48,8 @@ export function PathwayFlow({ pathway, onSelectNode }: PathwayFlowProps) {
         label: edge.label || edge.condition,
         animated: true,
         markerEnd: { type: MarkerType.ArrowClosed },
-        style: { strokeWidth: 2 },
-        labelStyle: { fill: '#0f172a', fontWeight: 600 },
+        style: { strokeWidth: 2, stroke: '#a8a29e' },
+        labelStyle: { fill: '#78716c', fontWeight: 600 },
       })),
     [pathway.edges],
   );
@@ -59,7 +59,7 @@ export function PathwayFlow({ pathway, onSelectNode }: PathwayFlowProps) {
   };
 
   return (
-    <div className="h-[620px] overflow-hidden rounded-[2rem] border border-slate-200 bg-white dark:border-slate-800 dark:bg-slate-950">
+    <div className="h-[620px] overflow-hidden rounded-2xl border border-[var(--border)] bg-[var(--bg-card)]">
       <ReactFlow
         fitView
         nodes={nodes}
@@ -68,7 +68,7 @@ export function PathwayFlow({ pathway, onSelectNode }: PathwayFlowProps) {
         onNodeClick={handleNodeClick}
         proOptions={{ hideAttribution: true }}
       >
-        <Background gap={18} size={1} />
+        <Background gap={18} size={1} color="#e7e5e4" />
         <MiniMap zoomable pannable />
         <Controls />
       </ReactFlow>

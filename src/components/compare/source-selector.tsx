@@ -18,11 +18,11 @@ interface SourceSelectorProps {
 export function SourceSelector({ label, value, exclude, onChange }: SourceSelectorProps) {
   return (
     <label className="block">
-      <span className="mb-2 block text-xs font-semibold uppercase tracking-[0.25em] text-slate-400">{label}</span>
+      <span className="mb-2 block text-xs font-medium uppercase tracking-[0.25em] text-[var(--fg-secondary)]">{label}</span>
       <select
         value={value}
         onChange={(event) => onChange(event.target.value)}
-        className="w-full rounded-2xl border border-slate-200 bg-white px-4 py-3 text-sm text-slate-900 outline-none dark:border-slate-800 dark:bg-slate-950 dark:text-slate-100"
+        className="w-full rounded-xl border border-[var(--border)] bg-[var(--bg-card)] px-4 py-3 text-sm text-[var(--fg)] outline-none focus:ring-2 focus:ring-[var(--accent)]"
       >
         {SOURCES.filter((source) => source !== exclude).map((source) => (
           <option key={source} value={source}>
