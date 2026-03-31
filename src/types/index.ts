@@ -16,7 +16,9 @@ export interface Message {
   id: string;
   role: 'user' | 'assistant';
   content: string;
+  nonRagContent?: string;
   citations?: Citation[];
+  actions?: ChatAction[];
   timestamp: string;
 }
 
@@ -38,6 +40,8 @@ export interface UserPreferences {
   role: UserRole;
   mode: ContentMode;
   theme: Theme;
+  selectedModel?: string;
+  ragEnabled?: boolean;
 }
 
 // === Dashboard ===
@@ -132,9 +136,18 @@ export interface ComparisonResult {
 
 export interface ChatRequest {
   message: string;
-  conversationHistory: Pick<Message, 'role' | 'content'>[];
+  conversationHistory?: Pick<Message, 'role' | 'content'>[];
   role: UserRole;
   mode: ContentMode;
+  ragEnabled?: boolean;
+  model?: string;
+}
+
+export interface ChatAction {
+  id: string;
+  label: string;
+  href: string;
+  kind: 'compare' | 'pathway';
 }
 
 export interface StreamChunk {
@@ -142,4 +155,67 @@ export interface StreamChunk {
   content?: string;
   citations?: Citation[];
   error?: string;
+}
+
+// === Upload ===
+
+export interface UploadProgressEvent {
+  stage: 'parsing' | 'chunking' | 'embedding' | 'storing' | 'complete' | 'error';
+  progress: number;
+  chunks?: number;
+  documentId?: string;
+  error?: string;
+}
+
+// === Benchmark / Metrics ===
+
+export type QuestionTopic =
+  | 'staging'
+  | 'chemotherapy'
+  | 'surgery'
+  | 'biomarkers'
+  | 'immunotherapy'
+  | 'epidemiology'
+  | 'radiation'
+  | 'endoscopy'
+  | 'hereditary';
+
+export interface SampleQuestion {
+  id: number;
+  question: string;
+  topic: QuestionTopic;
+  keyPhrases: string[];
+  difficulty: 'easy' | 'medium' | 'hard';
+}
+
+export interface BenchmarkResult {
+  questionId: number;
+  question: string;
+  topic: QuestionTopic;
+  ragCorrect: boolean;
+  nonRagCorrect: boolean;
+  ragTime: number;
+  nonRagTime: number;
+  ragCitations: number;
+  ragAnswer: string;
+  nonRagAnswer: string;
+}
+
+export interface BenchmarkSummary {
+  ragAccuracy: number;
+  nonRagAccuracy: number;
+  avgRagTime: number;
+  avgNonRagTime: number;
+  citationCoverage: number;
+  results: BenchmarkResult[];
+  model: string;
+  completedAt: string;
+}
+
+// === Models ===
+
+export interface FreeModel {
+  id: string;
+  name: string;
+  contextLength: number;
 }

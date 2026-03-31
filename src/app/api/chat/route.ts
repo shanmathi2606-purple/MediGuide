@@ -1,5 +1,5 @@
 import { NextRequest } from 'next/server';
-import { ragQuery } from '@/lib/rag';
+import { ragQuery, directQuery } from '@/lib/rag';
 import type { ChatRequest, StreamChunk } from '@/types';
 
 export const runtime = 'nodejs';
@@ -7,10 +7,12 @@ export const runtime = 'nodejs';
 export async function POST(request: NextRequest) {
   try {
     const body: ChatRequest = await request.json();
-    const { message, role, mode, conversationHistory = [] } = body;
+    const { message, role, mode, conversationHistory = [], ragEnabled = true, model } = body;
     if (!message?.trim()) return Response.json({ error: 'Message is required' }, { status: 400 });
 
-    const { stream, citations } = await ragQuery(message, role, mode, conversationHistory);
+    const { stream, citations } = ragEnabled !== false
+      ? await ragQuery(message, role, mode, conversationHistory, undefined, model)
+      : await directQuery(message, role, mode, conversationHistory, model);
     const encoder = new TextEncoder();
     const readable = new ReadableStream({
       async start(controller) {
@@ -24,6 +26,7 @@ export async function POST(request: NextRequest) {
           const doneChunk: StreamChunk = { type: 'done' };
           controller.enqueue(encoder.encode(`data: ${JSON.stringify(doneChunk)}\n\n`));
         } catch (err) {
+          console.error('Chat streaming failed:', err);
           const errorChunk: StreamChunk = { type: 'error', error: err instanceof Error ? err.message : 'Unknown error' };
           controller.enqueue(encoder.encode(`data: ${JSON.stringify(errorChunk)}\n\n`));
         } finally {
@@ -35,7 +38,11 @@ export async function POST(request: NextRequest) {
     return new Response(readable, {
       headers: { 'Content-Type': 'text/event-stream', 'Cache-Control': 'no-cache', Connection: 'keep-alive' },
     });
-  } catch {
-    return Response.json({ error: 'Failed to process your question. Please try again.' }, { status: 500 });
+  } catch (err) {
+    console.error('Chat request failed:', err);
+    return Response.json(
+      { error: err instanceof Error ? err.message : 'Failed to process your question. Please try again.' },
+      { status: 500 },
+    );
   }
 }

@@ -24,19 +24,33 @@ type FlowNodeData = PathwayNode & Record<string, unknown>;
 interface PathwayFlowProps {
   pathway: StagePathway;
   onSelectNode: (node: PathwayNode) => void;
+  selectedStrategy?: string;
 }
 
-export function PathwayFlow({ pathway, onSelectNode }: PathwayFlowProps) {
+function matchesStrategy(node: PathwayNode, selectedStrategy?: string) {
+  if (!selectedStrategy) return false;
+  const lower = selectedStrategy.toLowerCase();
+  return (
+    node.guidelineRef.toLowerCase().includes(lower) ||
+    node.citations.some((citation) => citation.source.toLowerCase().includes(lower))
+  );
+}
+
+export function PathwayFlow({ pathway, onSelectNode, selectedStrategy }: PathwayFlowProps) {
   const nodes = useMemo<Node<FlowNodeData>[]>(
     () =>
       pathway.nodes.map((node, index) => ({
         id: node.id,
         position: { x: (index % 2) * 320, y: index * 130 },
         type: 'pathwayNode',
-        data: node as FlowNodeData,
+        data: {
+          ...node,
+          selectedStrategy,
+          strategyMatch: matchesStrategy(node, selectedStrategy),
+        } as FlowNodeData,
         draggable: false,
       })),
-    [pathway.nodes],
+    [pathway.nodes, selectedStrategy],
   );
 
   const edges = useMemo<Edge[]>(
@@ -48,10 +62,18 @@ export function PathwayFlow({ pathway, onSelectNode }: PathwayFlowProps) {
         label: edge.label || edge.condition,
         animated: true,
         markerEnd: { type: MarkerType.ArrowClosed },
-        style: { strokeWidth: 2, stroke: '#a8a29e' },
-        labelStyle: { fill: '#78716c', fontWeight: 600 },
+        style: {
+          strokeWidth: 2,
+          stroke:
+            selectedStrategy &&
+            nodes.find((node) => node.id === edge.source)?.data.strategyMatch &&
+            nodes.find((node) => node.id === edge.target)?.data.strategyMatch
+              ? '#00d4ff'
+              : '#334155',
+        },
+        labelStyle: { fill: '#94a3b8', fontWeight: 600 },
       })),
-    [pathway.edges],
+    [nodes, pathway.edges, selectedStrategy],
   );
 
   const handleNodeClick: NodeMouseHandler = (_, node) => {
@@ -59,7 +81,7 @@ export function PathwayFlow({ pathway, onSelectNode }: PathwayFlowProps) {
   };
 
   return (
-    <div className="h-[620px] overflow-hidden rounded-2xl border border-[var(--border)] bg-[var(--bg-card)]">
+    <div className="h-[620px] overflow-hidden rounded-2xl border border-[var(--border)] bg-[var(--bg-card)] shadow-[var(--shadow-glow)]">
       <ReactFlow
         fitView
         nodes={nodes}
@@ -68,8 +90,13 @@ export function PathwayFlow({ pathway, onSelectNode }: PathwayFlowProps) {
         onNodeClick={handleNodeClick}
         proOptions={{ hideAttribution: true }}
       >
-        <Background gap={18} size={1} color="#e7e5e4" />
-        <MiniMap zoomable pannable />
+        <Background gap={18} size={1} color="#1e293b" />
+        <MiniMap
+          zoomable
+          pannable
+          style={{ backgroundColor: '#0c1220' }}
+          maskColor="rgba(6,10,20,0.7)"
+        />
         <Controls />
       </ReactFlow>
     </div>

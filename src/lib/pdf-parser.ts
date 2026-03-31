@@ -29,6 +29,20 @@ export async function parsePDF(filePath: string, options: ParseOptions): Promise
   };
 }
 
+export async function parsePDFBuffer(buffer: Uint8Array, options: ParseOptions): Promise<ParsedDocument> {
+  const { text } = await extractText(buffer, { mergePages: true });
+  return {
+    text: cleanText(text),
+    metadata: {
+      source: options.source,
+      organization: options.organization,
+      page: 1,
+      section: 'Full Document',
+      publicationDate: options.publicationDate,
+    },
+  };
+}
+
 function cleanText(text: string): string {
   return text
     .replace(/\r\n/g, '\n')

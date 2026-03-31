@@ -3,7 +3,6 @@
 class TokenBucket {
   private tokens: number;
   private lastRefill: number;
-  private queue: Array<{ resolve: () => void }> = [];
 
   constructor(
     private maxTokens: number = 10,
@@ -26,16 +25,24 @@ class TokenBucket {
       this.tokens -= 1;
       return;
     }
-    return new Promise((resolve) => {
-      this.queue.push({ resolve });
-      setTimeout(() => {
-        this.refill();
-        const pending = this.queue.shift();
-        if (pending) {
-          this.tokens = Math.max(0, this.tokens - 1);
-          pending.resolve();
+    const waitMs = (1 / this.refillRate) * 1000;
+    const maxWaitMs = 30_000;
+    await new Promise<void>((resolve, reject) => {
+      const startTime = Date.now();
+      const tryAcquire = () => {
+        if (Date.now() - startTime > maxWaitMs) {
+          reject(new Error('Rate limiter timed out after 30s'));
+          return;
         }
-      }, (1 / this.refillRate) * 1000);
+        this.refill();
+        if (this.tokens >= 1) {
+          this.tokens -= 1;
+          resolve();
+          return;
+        }
+        setTimeout(tryAcquire, waitMs);
+      };
+      setTimeout(tryAcquire, waitMs);
     });
   }
 }

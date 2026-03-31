@@ -1,7 +1,8 @@
 'use client';
 
 import { useEffect, useRef, useState } from 'react';
-import type { Citation, ContentMode, Message, StoredConversation, StreamChunk, UserRole } from '@/types';
+import { useRouter } from 'next/navigation';
+import type { ChatAction, Citation, ContentMode, Message, StoredConversation, StreamChunk, UserRole } from '@/types';
 import {
   generateConversationTitle,
   getAllConversations,
@@ -11,18 +12,70 @@ import {
 } from '@/stores/conversations';
 import { getPreferences, savePreferences } from '@/stores/preferences';
 import { recordQuestion } from '@/stores/stats';
+import { gsap } from '@/lib/gsap-init';
 import { ChatInput } from './chat-input';
 import { CitationPopover } from './citation-popover';
 import { ConversationSidebar } from './conversation-sidebar';
+import { DocumentUpload } from './document-upload';
 import { MessageBubble } from './message-bubble';
+import { ModelSelector } from './model-selector';
 import { ModeToggle } from './mode-toggle';
+import { SplitResponse } from './split-response';
 import { SuggestedQuestions } from './suggested-questions';
+import { TypingIndicator } from './typing-indicator';
 
 function createConversationId() {
   return crypto.randomUUID();
 }
 
+function inferTopic(question: string): string {
+  const lower = question.toLowerCase();
+
+  if (lower.includes('her2')) return 'HER2 testing';
+  if (lower.includes('immunotherapy') || lower.includes('nivolumab') || lower.includes('pembrolizumab')) return 'immunotherapy';
+  if (lower.includes('surveillance') || lower.includes('follow-up') || lower.includes('follow up')) return 'surveillance';
+  if (lower.includes('metastatic') || lower.includes('stage iv')) return 'metastatic disease';
+  if (lower.includes('perioperative') || lower.includes('neoadjuvant') || lower.includes('adjuvant')) return 'perioperative chemotherapy';
+  if (lower.includes('surgery') || lower.includes('gastrectomy') || lower.includes('resection')) return 'surgery';
+  return 'staging';
+}
+
+function inferStage(question: string): string | null {
+  const lower = question.toLowerCase();
+  if (lower.includes('stage iv') || lower.includes('stage 4')) return 'stage-iv';
+  if (lower.includes('stage iii') || lower.includes('stage 3')) return 'stage-iii';
+  if (lower.includes('stage ii') || lower.includes('stage 2')) return 'stage-ii';
+  if (lower.includes('stage i') || lower.includes('stage 1')) return 'stage-i';
+  return null;
+}
+
+function buildChatActions(question: string, citations: Citation[]): ChatAction[] {
+  if (citations.length === 0) return [];
+
+  const topic = inferTopic(question);
+  const stage = inferStage(question);
+
+  const actions: ChatAction[] = [
+    {
+      id: 'compare-strategies',
+      label: 'Compare strategies',
+      href: `/compare?topic=${encodeURIComponent(topic)}`,
+      kind: 'compare',
+    },
+  ];
+
+  actions.push({
+    id: 'open-pathway',
+    label: stage ? `Open ${stage.replace('stage-', 'Stage ').toUpperCase()} pathway` : 'Generate treatment pathway',
+    href: stage ? `/pathways?stage=${encodeURIComponent(stage)}` : '/pathways',
+    kind: 'pathway',
+  });
+
+  return actions;
+}
+
 export function ChatContainer() {
+  const router = useRouter();
   const [messages, setMessages] = useState<Message[]>([]);
   const [conversations, setConversations] = useState<StoredConversation[]>([]);
   const [isStreaming, setIsStreaming] = useState(false);
@@ -31,17 +84,27 @@ export function ChatContainer() {
   const [mode, setMode] = useState<ContentMode>('simplified');
   const [selectedCitation, setSelectedCitation] = useState<Citation | null>(null);
   const [capacityWarning, setCapacityWarning] = useState<string | null>(null);
+  const [sidebarOpen, setSidebarOpen] = useState(false);
+  const [ragEnabled, setRagEnabled] = useState(true);
+  const [selectedModel, setSelectedModel] = useState('');
+  const [uploadOpen, setUploadOpen] = useState(false);
+  const [nonRagContent, setNonRagContent] = useState('');
+  const [ragAbort, setRagAbort] = useState<AbortController | null>(null);
+  const [nonRagAbort, setNonRagAbort] = useState<AbortController | null>(null);
+  const [streamingMsgId, setStreamingMsgId] = useState<string | null>(null);
   const messagesEndRef = useRef<HTMLDivElement>(null);
+  const emptyRef = useRef<HTMLDivElement>(null);
+  const particlesRef = useRef<HTMLDivElement>(null);
 
   useEffect(() => {
     const prefs = getPreferences();
     setRole(prefs.role);
     setMode(prefs.mode);
+    setRagEnabled(prefs.ragEnabled !== false);
+    if (prefs.selectedModel) setSelectedModel(prefs.selectedModel);
     void refreshConversations();
     void isNearCapacity().then((near) => {
-      if (near) {
-        setCapacityWarning('Local storage is nearing the 200-conversation cap. Oldest chats will roll off automatically.');
-      }
+      if (near) setCapacityWarning('Nearing the 200-conversation cap. Oldest chats will roll off automatically.');
     });
   }, []);
 
@@ -49,9 +112,58 @@ export function ChatContainer() {
     messagesEndRef.current?.scrollIntoView({ behavior: 'smooth', block: 'end' });
   }, [messages]);
 
+  useEffect(() => {
+    if (messages.length > 0 || !emptyRef.current) return;
+    const ctx = gsap.context(() => {
+      gsap.from(emptyRef.current, { opacity: 0, y: 30, duration: 0.8, ease: 'power3.out' });
+    }, emptyRef);
+    return () => ctx.revert();
+  }, [messages.length]);
+
+  // Ambient floating particles
+  useEffect(() => {
+    if (!particlesRef.current) return;
+    const container = particlesRef.current;
+    const particles: HTMLDivElement[] = [];
+
+    for (let i = 0; i < 20; i++) {
+      const p = document.createElement('div');
+      const size = Math.random() * 3 + 1;
+      p.style.cssText = `
+        position: absolute;
+        width: ${size}px;
+        height: ${size}px;
+        border-radius: 50%;
+        background: ${Math.random() > 0.5 ? 'rgba(0,212,255,0.3)' : 'rgba(139,92,246,0.25)'};
+        pointer-events: none;
+        left: ${Math.random() * 100}%;
+        top: ${Math.random() * 100}%;
+      `;
+      container.appendChild(p);
+      particles.push(p);
+
+      gsap.to(p, {
+        y: `random(-80, 80)`,
+        x: `random(-40, 40)`,
+        opacity: `random(0.1, 0.5)`,
+        duration: `random(8, 16)`,
+        repeat: -1,
+        yoyo: true,
+        ease: 'sine.inOut',
+        delay: Math.random() * 4,
+      });
+    }
+
+    return () => {
+      particles.forEach((p) => {
+        gsap.killTweensOf(p);
+        p.remove();
+      });
+    };
+  }, []);
+
   async function refreshConversations() {
-    const nextConversations = await getAllConversations();
-    setConversations(nextConversations);
+    setConversations(await getAllConversations());
   }
 
   function handleNewChat() {
@@ -60,174 +172,225 @@ export function ChatContainer() {
   }
 
   async function handleSelectConversation(id: string) {
-    const conversation = await getConversation(id);
-    if (!conversation) return;
-    setConversationId(conversation.id);
-    setMessages(conversation.messages);
+    const c = await getConversation(id);
+    if (!c) return;
+    setConversationId(c.id);
+    setMessages(c.messages);
+    setSidebarOpen(false);
   }
 
-  function handleRoleChange(nextRole: UserRole) {
-    setRole(nextRole);
-    savePreferences({ role: nextRole });
+  function handleRoleChange(r: UserRole) { setRole(r); savePreferences({ role: r }); }
+  function handleModeChange(m: ContentMode) { setMode(m); savePreferences({ mode: m }); }
+
+  function handleRagToggle() {
+    const next = !ragEnabled;
+    setRagEnabled(next);
+    savePreferences({ ragEnabled: next });
   }
 
-  function handleModeChange(nextMode: ContentMode) {
-    setMode(nextMode);
-    savePreferences({ mode: nextMode });
+  function handleModelChange(model: string) {
+    setSelectedModel(model);
+    savePreferences({ selectedModel: model });
   }
 
   async function exportConversation() {
     if (!messages.length) return;
-
     const response = await fetch('/api/export', {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify({
-        title: conversations.find((item) => item.id === conversationId)?.title ?? 'GastroGuide AI Conversation',
+        title: conversations.find((c) => c.id === conversationId)?.title ?? 'GastroGuide AI Conversation',
         messages,
-        citations: messages.flatMap((message) => message.citations ?? []),
+        citations: messages.flatMap((m) => m.citations ?? []),
       }),
     });
-
     if (!response.ok) return;
-
     const blob = await response.blob();
     const url = URL.createObjectURL(blob);
-    const anchor = document.createElement('a');
-    anchor.href = url;
-    anchor.download = `gastroguide-${conversationId.slice(0, 8)}.pdf`;
-    anchor.click();
+    const a = document.createElement('a');
+    a.href = url;
+    a.download = `gastroguide-${conversationId.slice(0, 8)}.pdf`;
+    a.click();
     URL.revokeObjectURL(url);
   }
 
-  async function handleSend(content: string) {
-    const previousMessages = messages;
-    const userMessage: Message = {
-      id: crypto.randomUUID(),
-      role: 'user',
-      content,
-      timestamp: new Date().toISOString(),
-    };
-    const assistantId = crypto.randomUUID();
-    const assistantMessage: Message = {
-      id: assistantId,
-      role: 'assistant',
-      content: '',
-      timestamp: new Date().toISOString(),
-    };
-
-    setMessages([...previousMessages, userMessage, assistantMessage]);
-    setIsStreaming(true);
-
-    let fullContent = '';
-    let citations: Citation[] = [];
+  // Helper to stream from a fetch response
+  async function streamResponse(
+    res: Response,
+    onText: (text: string) => void,
+    onCitations?: (c: Citation[]) => void,
+  ) {
+    if (!res.ok || !res.body) throw new Error('Failed to stream');
+    const reader = res.body.getReader();
+    const decoder = new TextDecoder();
     let sseBuffer = '';
-
     try {
-      const response = await fetch('/api/chat', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({
-          message: content,
-          conversationHistory: previousMessages.map((message) => ({
-            role: message.role,
-            content: message.content,
-          })),
-          role,
-          mode,
-        }),
-      });
-
-      if (!response.ok || !response.body) {
-        throw new Error('Failed to stream response');
-      }
-
-      const reader = response.body.getReader();
-      const decoder = new TextDecoder();
-
       while (true) {
         const { done, value } = await reader.read();
         if (done) break;
-
         sseBuffer += decoder.decode(value, { stream: true });
         const events = sseBuffer.split('\n\n');
         sseBuffer = events.pop() ?? '';
-
         for (const event of events) {
-          const dataLine = event
-            .split('\n')
-            .find((line) => line.startsWith('data: '));
-
+          const dataLine = event.split('\n').find((l) => l.startsWith('data: '));
           if (!dataLine) continue;
-
-          const chunk = JSON.parse(dataLine.slice(6)) as StreamChunk;
-
-          if (chunk.type === 'text' && chunk.content) {
-            fullContent += chunk.content;
-            setMessages((current) =>
-              current.map((message) =>
-                message.id === assistantId ? { ...message, content: fullContent } : message,
-              ),
-            );
-          }
-
-          if (chunk.type === 'citations' && chunk.citations) {
-            citations = chunk.citations;
-            setMessages((current) =>
-              current.map((message) =>
-                message.id === assistantId ? { ...message, citations } : message,
-              ),
-            );
-          }
-
-          if (chunk.type === 'error') {
-            throw new Error(chunk.error || 'Streaming interrupted');
-          }
+          let chunk: StreamChunk;
+          try { chunk = JSON.parse(dataLine.slice(6)) as StreamChunk; } catch { continue; }
+          if (chunk.type === 'text' && chunk.content) onText(chunk.content);
+          if (chunk.type === 'citations' && chunk.citations && onCitations) onCitations(chunk.citations);
+          if (chunk.type === 'error') throw new Error(chunk.error || 'Stream error');
         }
       }
+    } finally {
+      reader.releaseLock();
+    }
+  }
 
-      const allMessages = [
-        ...previousMessages,
-        userMessage,
-        { ...assistantMessage, content: fullContent, citations },
-      ];
-      const existingConversation = conversations.find((conversation) => conversation.id === conversationId);
+  async function handleSend(content: string) {
+    const prev = messages;
+    const userMsg: Message = { id: crypto.randomUUID(), role: 'user', content, timestamp: new Date().toISOString() };
+    const asstId = crypto.randomUUID();
+    const asstMsg: Message = { id: asstId, role: 'assistant', content: '', timestamp: new Date().toISOString() };
 
+    setMessages([...prev, userMsg, asstMsg]);
+    setIsStreaming(true);
+    setNonRagContent('');
+    setStreamingMsgId(asstId);
+
+    const abortRag = new AbortController();
+    const abortNonRag = new AbortController();
+    setRagAbort(abortRag);
+    setNonRagAbort(abortNonRag);
+
+    let fullContent = '';
+    let fullNonRag = '';
+    let citations: Citation[] = [];
+    let actions: ChatAction[] = [];
+
+    const baseBody = {
+      message: content,
+      conversationHistory: prev.map((m) => ({ role: m.role, content: m.content })),
+      role,
+      mode,
+      model: selectedModel || undefined,
+    };
+
+    try {
+      if (ragEnabled) {
+        // Fire both RAG and Non-RAG in parallel
+        const [ragRes, nonRagRes] = await Promise.all([
+          fetch('/api/chat', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ ...baseBody, ragEnabled: true }),
+            signal: abortRag.signal,
+          }),
+          fetch('/api/chat', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ ...baseBody, ragEnabled: false }),
+            signal: abortNonRag.signal,
+          }),
+        ]);
+
+        await Promise.all([
+          streamResponse(
+            ragRes,
+            (text) => {
+              fullContent += text;
+              setMessages((cur) => cur.map((m) => m.id === asstId ? { ...m, content: fullContent } : m));
+            },
+            (c) => {
+              citations = c;
+              actions = buildChatActions(content, citations);
+              setMessages((cur) => cur.map((m) => m.id === asstId ? { ...m, citations, actions } : m));
+            },
+          ),
+          streamResponse(
+            nonRagRes,
+            (text) => {
+              fullNonRag += text;
+              setNonRagContent(fullNonRag);
+            },
+          ),
+        ]);
+      } else {
+        // Non-RAG only
+        const res = await fetch('/api/chat', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ ...baseBody, ragEnabled: false }),
+          signal: abortNonRag.signal,
+        });
+        await streamResponse(
+          res,
+          (text) => {
+            fullContent += text;
+            setMessages((cur) => cur.map((m) => m.id === asstId ? { ...m, content: fullContent } : m));
+          },
+        );
+      }
+
+      // Save conversation
+      const finalMsg: Message = { ...asstMsg, content: fullContent, nonRagContent: ragEnabled ? fullNonRag : undefined, citations, actions };
+      const allMsgs = [...prev, userMsg, finalMsg];
+      const existing = conversations.find((c) => c.id === conversationId);
       await saveConversation({
         id: conversationId,
-        title: existingConversation?.title ?? generateConversationTitle(content),
-        messages: allMessages,
-        createdAt: existingConversation?.createdAt ?? userMessage.timestamp,
+        title: existing?.title ?? generateConversationTitle(content),
+        messages: allMsgs,
+        createdAt: existing?.createdAt ?? userMsg.timestamp,
         updatedAt: new Date().toISOString(),
       });
-
-      await recordQuestion(
-        content,
-        citations.map((citation) => citation.source),
-        conversationId,
-      );
+      await recordQuestion(content, citations.map((c) => c.source), conversationId);
       await refreshConversations();
-    } catch {
-      setMessages((current) =>
-        current.map((message) =>
-          message.id === assistantId
-            ? {
-                ...message,
-                content: fullContent
-                  ? `${fullContent}\n\n---\nResponse interrupted. Try asking again.`
-                  : 'Sorry, something went wrong. Please try again.',
-              }
-            : message,
+    } catch (err) {
+      if ((err as Error).name === 'AbortError') return;
+      console.error('Chat failed:', err);
+      setMessages((cur) =>
+        cur.map((m) =>
+          m.id === asstId
+            ? { ...m, content: fullContent || 'Something went wrong. Please try again.' }
+            : m,
         ),
       );
     } finally {
       setIsStreaming(false);
+      setRagAbort(null);
+      setNonRagAbort(null);
+      setStreamingMsgId(null);
     }
   }
 
+  // Show typing indicator instead of the empty assistant bubble while streaming
+  const displayMessages = isStreaming
+    ? messages.filter((m) => !(m.role === 'assistant' && m.content === ''))
+    : messages;
+
   return (
-    <div className="mx-auto flex min-h-[calc(100vh-8rem)] max-w-7xl gap-6 px-4 py-6 lg:px-6">
-      <div className="hidden lg:block">
+    <div className="fixed inset-0 z-40 flex" style={{ background: 'var(--bg)', top: '64px' }}>
+      {/* ── Ambient particles background ── */}
+      <div
+        ref={particlesRef}
+        className="fixed inset-0 pointer-events-none z-0 overflow-hidden"
+        style={{ top: '64px' }}
+      />
+
+      {/* ── Sidebar overlay (mobile) ── */}
+      {sidebarOpen && (
+        <div
+          className="fixed inset-0 z-50 bg-black/50 backdrop-blur-sm lg:hidden"
+          onClick={() => setSidebarOpen(false)}
+        />
+      )}
+
+      {/* ── Sidebar ── */}
+      <aside
+        className={`fixed inset-y-0 left-0 z-50 w-72 transform transition-transform duration-300 ease-out lg:relative lg:z-auto lg:translate-x-0 ${
+          sidebarOpen ? 'translate-x-0' : '-translate-x-full'
+        }`}
+        style={{ background: 'var(--bg-secondary)', borderRight: '1px solid var(--border)', top: '64px' }}
+      >
         <ConversationSidebar
           activeId={conversationId}
           conversations={conversations}
@@ -236,72 +399,199 @@ export function ChatContainer() {
           onSelect={handleSelectConversation}
           onRoleChange={handleRoleChange}
         />
-      </div>
+      </aside>
 
-      <section className="flex min-w-0 flex-1 flex-col rounded-xl border border-[var(--border)] bg-[var(--bg)] p-4 shadow-[var(--shadow-sm)]">
-        <div className="mb-4 flex flex-col gap-4 border-b border-[var(--border)] pb-4 lg:flex-row lg:items-center lg:justify-between">
-          <div>
-            <p className="text-xs font-semibold uppercase tracking-[0.35em] text-[var(--accent-text)]">
-              Task 16
-            </p>
-            <h1 className="mt-2 font-[family-name:var(--font-display)] text-3xl font-semibold text-[var(--fg)]">Clinical Q&A</h1>
-            <p className="mt-2 max-w-2xl text-sm text-[var(--fg-secondary)]">
-              Ask in clinical mode for guideline-style answers or switch to simplified mode for patient-friendly explanations.
-            </p>
+      {/* ── Main chat area ── */}
+      <div className="flex flex-1 flex-col min-w-0 relative z-10">
+        {/* Top bar */}
+        <header
+          className="flex items-center justify-between gap-4 px-4 py-3 shrink-0 backdrop-blur-sm"
+          style={{ borderBottom: '1px solid var(--border)', background: 'rgba(12,18,32,0.8)' }}
+        >
+          <div className="flex items-center gap-3">
+            <button
+              type="button"
+              onClick={() => setSidebarOpen(!sidebarOpen)}
+              className="rounded-lg p-2 text-[var(--fg-muted)] transition hover:bg-[var(--accent-soft)] hover:text-[var(--accent)] lg:hidden"
+            >
+              <svg className="w-5 h-5" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2}>
+                <path strokeLinecap="round" strokeLinejoin="round" d="M4 6h16M4 12h16M4 18h16" />
+              </svg>
+            </button>
+            <div>
+              <h1 className="font-[family-name:var(--font-display)] text-lg font-semibold text-[var(--fg)]">
+                GastroGuide AI
+              </h1>
+              <p className="text-xs text-[var(--fg-muted)]">Clinical guidelines Q&A</p>
+            </div>
           </div>
-          <div className="flex flex-wrap items-center gap-3">
+
+          <div className="flex items-center gap-2">
+            {isStreaming && (
+              <div className="flex items-center gap-1.5 text-[10px] text-[var(--accent)] mr-2">
+                <div className="w-1.5 h-1.5 rounded-full bg-[var(--accent)] animate-pulse" />
+                Generating
+              </div>
+            )}
+            <ModelSelector selectedModel={selectedModel} onModelChange={handleModelChange} />
             <ModeToggle mode={mode} onChange={handleModeChange} />
+            <button
+              type="button"
+              onClick={handleRagToggle}
+              className="flex items-center gap-2 rounded-lg border border-[var(--border)] px-3 py-1.5 text-xs font-medium transition"
+            >
+              <span className={ragEnabled ? 'text-[var(--accent)]' : 'text-[var(--fg-muted)]'}>RAG</span>
+              <div className={`relative w-8 h-4 rounded-full transition-colors ${ragEnabled ? 'bg-[var(--accent)]' : 'bg-[var(--bg-secondary)]'}`}>
+                <div className={`absolute top-0.5 w-3 h-3 rounded-full bg-white transition-transform ${ragEnabled ? 'translate-x-4' : 'translate-x-0.5'}`} />
+              </div>
+            </button>
+            <button
+              type="button"
+              onClick={() => setUploadOpen(!uploadOpen)}
+              className="flex items-center gap-1.5 rounded-lg border border-[var(--border)] px-3 py-1.5 text-xs font-medium text-[var(--fg-muted)] transition hover:border-[var(--accent)]/40 hover:text-[var(--accent)]"
+            >
+              <svg className="w-3.5 h-3.5" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2}>
+                <path strokeLinecap="round" strokeLinejoin="round" d="M12 4v16m8-8H4" />
+              </svg>
+              Upload
+            </button>
             <button
               type="button"
               onClick={() => void exportConversation()}
               disabled={!messages.length}
-              className="rounded-xl border border-[var(--border-strong)] px-4 py-2 text-sm font-medium text-[var(--fg-secondary)] transition hover:border-[var(--accent-glow)] hover:text-[var(--accent-text)] disabled:cursor-not-allowed disabled:opacity-50"
+              className="hidden sm:flex items-center gap-1.5 rounded-lg border border-[var(--border)] px-3 py-1.5 text-xs font-medium text-[var(--fg-muted)] transition hover:border-[var(--accent)]/40 hover:text-[var(--accent)] disabled:opacity-40 disabled:pointer-events-none"
             >
-              Export PDF
+              <svg className="w-3.5 h-3.5" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2}>
+                <path strokeLinecap="round" strokeLinejoin="round" d="M12 10v6m0 0l-3-3m3 3l3-3m2 8H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z" />
+              </svg>
+              PDF
             </button>
           </div>
+        </header>
+
+        {/* Document upload panel */}
+        <div className="px-4">
+          <DocumentUpload isOpen={uploadOpen} onClose={() => setUploadOpen(false)} />
         </div>
 
-        {capacityWarning ? (
-          <div className="mb-4 rounded-xl border border-amber-200 bg-amber-50 px-4 py-3 text-sm text-amber-800 dark:border-amber-900/60 dark:bg-amber-950/40 dark:text-amber-200">
+        {/* Capacity warning */}
+        {capacityWarning && (
+          <div className="mx-4 mt-3 rounded-lg border border-amber-500/30 px-3 py-2 text-xs text-amber-300" style={{ background: 'rgba(217,119,6,0.06)' }}>
             {capacityWarning}
           </div>
-        ) : null}
+        )}
 
-        <div className="mb-4 lg:hidden">
-          <ConversationSidebar
-            activeId={conversationId}
-            conversations={conversations}
-            role={role}
-            onNew={handleNewChat}
-            onSelect={handleSelectConversation}
-            onRoleChange={handleRoleChange}
-          />
-        </div>
-
-        <SuggestedQuestions onSelect={(question) => void handleSend(question)} />
-
-        <div className="mt-4 flex-1 space-y-4 overflow-y-auto rounded-xl bg-[var(--bg-secondary)]/40 p-4">
+        {/* ── Messages area ── */}
+        <div className="flex-1 overflow-y-auto">
           {messages.length === 0 ? (
-            <div className="flex h-full min-h-64 items-center justify-center rounded-xl border border-dashed border-[var(--border-strong)] p-8 text-center text-sm text-[var(--fg-muted)]">
-              Start with a focused question about diagnosis, staging, treatment sequencing, biomarkers, or survivorship.
+            <div ref={emptyRef} className="flex flex-col items-center justify-center h-full px-4 py-16">
+              {/* Animated logo */}
+              <div className="relative mb-8">
+                {/* Outer glow ring */}
+                <div
+                  className="absolute -inset-6 rounded-full animate-spin"
+                  style={{
+                    border: '1px solid transparent',
+                    borderTopColor: 'rgba(0,212,255,0.3)',
+                    borderBottomColor: 'rgba(139,92,246,0.2)',
+                    animationDuration: '8s',
+                  }}
+                />
+                <div
+                  className="absolute -inset-3 rounded-full animate-spin"
+                  style={{
+                    border: '1px solid transparent',
+                    borderLeftColor: 'rgba(0,212,255,0.2)',
+                    borderRightColor: 'rgba(139,92,246,0.15)',
+                    animationDuration: '12s',
+                    animationDirection: 'reverse',
+                  }}
+                />
+                <div className="relative w-20 h-20 rounded-full flex items-center justify-center" style={{ background: 'var(--accent-soft)', border: '1px solid rgba(0,212,255,0.1)' }}>
+                  <svg className="w-10 h-10" viewBox="0 0 24 24" fill="none" stroke="var(--accent)" strokeWidth={1.5}>
+                    <path d="M12 2C6.48 2 2 6.48 2 12s4.48 10 10 10 10-4.48 10-10S17.52 2 12 2z" strokeOpacity={0.3} />
+                    <path d="M8 12h8M12 8v8" strokeLinecap="round" />
+                    <circle cx="12" cy="12" r="3" strokeOpacity={0.5} />
+                  </svg>
+                </div>
+                <div className="absolute -inset-4 rounded-full opacity-40 blur-xl" style={{ background: 'radial-gradient(circle, rgba(0,212,255,0.15), transparent)' }} />
+              </div>
+
+              <h2 className="text-xl font-[family-name:var(--font-display)] font-semibold text-[var(--fg)] mb-2">
+                What can I help you with?
+              </h2>
+              <p className="text-sm text-[var(--fg-muted)] text-center max-w-md mb-3">
+                Ask about gastric cancer diagnosis, staging, treatment protocols, or biomarkers.
+              </p>
+
+              {/* Feature badges */}
+              <div className="flex flex-wrap justify-center gap-2 mb-8">
+                <span className="inline-flex items-center gap-1 rounded-full px-2.5 py-1 text-[10px] font-medium text-[var(--accent)] border border-[var(--accent)]/20" style={{ background: 'rgba(0,212,255,0.04)' }}>
+                  <svg className="w-3 h-3" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2}>
+                    <path strokeLinecap="round" strokeLinejoin="round" d="M9 12h6m-6 4h6m2 5H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z" />
+                  </svg>
+                  NCCN / ESMO / JGCA
+                </span>
+                <span className="inline-flex items-center gap-1 rounded-full px-2.5 py-1 text-[10px] font-medium text-[var(--accent2)] border border-[var(--accent2)]/20" style={{ background: 'rgba(139,92,246,0.04)' }}>
+                  <svg className="w-3 h-3" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2}>
+                    <path strokeLinecap="round" strokeLinejoin="round" d="M21 12a9 9 0 01-9 9m9-9a9 9 0 00-9-9m9 9H3m9 9a9 9 0 01-9-9m9 9c1.657 0 3-4.03 3-9s-1.343-9-3-9m0 18c-1.657 0-3-4.03-3-9s1.343-9 3-9m-9 9a9 9 0 019-9" />
+                  </svg>
+                  Web Search
+                </span>
+                <span className="inline-flex items-center gap-1 rounded-full px-2.5 py-1 text-[10px] font-medium text-amber-400 border border-amber-400/20" style={{ background: 'rgba(245,158,11,0.04)' }}>
+                  <svg className="w-3 h-3" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2}>
+                    <path strokeLinecap="round" strokeLinejoin="round" d="M9 12l2 2 4-4m5.618-4.016A11.955 11.955 0 0112 2.944a11.955 11.955 0 01-8.618 3.04A12.02 12.02 0 003 9c0 5.591 3.824 10.29 9 11.622 5.176-1.332 9-6.03 9-11.622 0-1.042-.133-2.052-.382-3.016z" />
+                  </svg>
+                  Cited Answers
+                </span>
+              </div>
+
+              <SuggestedQuestions onSelect={(q) => void handleSend(q)} />
             </div>
           ) : (
-            messages.map((message) => (
-              <MessageBubble key={message.id} message={message} onCitationClick={setSelectedCitation} />
-            ))
+            <div className="mx-auto max-w-3xl px-4 py-6 space-y-1">
+              {displayMessages.map((message) => (
+                message.role === 'assistant' && ragEnabled && (
+                  (message.id === streamingMsgId && nonRagContent) || message.nonRagContent
+                ) ? (
+                  <SplitResponse
+                    key={message.id}
+                    ragContent={message.content}
+                    nonRagContent={message.id === streamingMsgId ? nonRagContent : (message.nonRagContent || '')}
+                    ragCitations={message.citations || []}
+                    isStreaming={message.id === streamingMsgId && isStreaming}
+                    onCitationClick={setSelectedCitation}
+                  />
+                ) : (
+                  <MessageBubble
+                    key={message.id}
+                    message={message}
+                    onCitationClick={setSelectedCitation}
+                    onActionClick={(action) => router.push(action.href)}
+                  />
+                )
+              ))}
+              {isStreaming && <TypingIndicator />}
+              <div ref={messagesEndRef} />
+            </div>
           )}
-          <div ref={messagesEndRef} />
         </div>
 
-        <div className="mt-4">
-          <ChatInput onSend={handleSend} disabled={isStreaming} />
+        {/* ── Input bar — pinned to bottom ── */}
+        <div className="shrink-0 px-4 pb-4 pt-2 relative z-10" style={{ background: 'linear-gradient(to top, var(--bg) 80%, transparent)' }}>
+          <div className="mx-auto max-w-3xl">
+            <ChatInput onSend={handleSend} disabled={isStreaming} />
+            <p className="text-center mt-2 text-[10px] text-[var(--fg-muted)] opacity-60">
+              GastroGuide AI can make mistakes. Verify critical medical decisions with healthcare professionals.
+            </p>
+          </div>
         </div>
-      </section>
+      </div>
 
-      {selectedCitation ? (
+      {/* Citation popover */}
+      {selectedCitation && (
         <CitationPopover citation={selectedCitation} onClose={() => setSelectedCitation(null)} />
-      ) : null}
+      )}
     </div>
   );
 }

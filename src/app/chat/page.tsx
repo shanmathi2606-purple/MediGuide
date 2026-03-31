@@ -1,5 +1,9 @@
 import { ChatContainer } from '@/components/chat/chat-container';
 
 export default function ChatPage() {
-  return <ChatContainer />;
+  return (
+    <div className="-mt-16">
+      <ChatContainer />
+    </div>
+  );
 }

@@ -1,82 +1,130 @@
 'use client';
 
-import { useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { useRouter } from 'next/navigation';
-import { motion } from 'framer-motion';
+import { gsap } from '@/lib/gsap-init';
 import { savePreferences, setOnboarded } from '@/stores/preferences';
 import type { UserRole } from '@/types';
 
-const ROLES: { value: UserRole; label: string; description: string; abbr: string }[] = [
-  { value: 'doctor', label: 'Clinician', description: 'Full clinical terminology', abbr: 'MD' },
-  { value: 'researcher', label: 'Researcher', description: 'Evidence-focused detail', abbr: 'PhD' },
-  { value: 'student', label: 'Student', description: 'Educational with context', abbr: 'Edu' },
-  { value: 'patient', label: 'Patient', description: 'Plain language answers', abbr: 'Pt' },
+const ROLES: { value: UserRole; label: string; note: string }[] = [
+  { value: 'doctor', label: 'Clinician', note: 'Full clinical framing with direct terminology.' },
+  { value: 'researcher', label: 'Researcher', note: 'Evidence-oriented language with comparative nuance.' },
+  { value: 'student', label: 'Student', note: 'Teaching-oriented structure without losing rigor.' },
+  { value: 'patient', label: 'Patient', note: 'Plain language with the same evidence backbone.' },
 ];
 
 export function RoleSelectorCTA() {
-  const [selected, setSelected] = useState<UserRole | null>(null);
   const router = useRouter();
+  const sectionRef = useRef<HTMLElement>(null);
+  const [selected, setSelected] = useState<UserRole>('doctor');
 
-  const handleStart = () => {
-    if (!selected) return;
-    savePreferences({ role: selected, mode: selected === 'patient' ? 'simplified' : 'clinical' });
+  useEffect(() => {
+    const ctx = gsap.context(() => {
+      gsap.fromTo(
+        '.cta-copy > *',
+        { opacity: 0, y: 22 },
+        {
+          opacity: 1,
+          y: 0,
+          duration: 0.8,
+          stagger: 0.1,
+          ease: 'power3.out',
+          scrollTrigger: { trigger: sectionRef.current, start: 'top 78%', once: true },
+        },
+      );
+
+      gsap.fromTo(
+        '.role-surface',
+        { opacity: 0, y: 28, scale: 0.98 },
+        {
+          opacity: 1,
+          y: 0,
+          scale: 1,
+          duration: 0.9,
+          ease: 'power3.out',
+          scrollTrigger: { trigger: '.role-surface', start: 'top 85%', once: true },
+        },
+      );
+    }, sectionRef);
+
+    return () => ctx.revert();
+  }, []);
+
+  function handleStart() {
+    savePreferences({
+      role: selected,
+      mode: selected === 'patient' ? 'simplified' : 'clinical',
+    });
     setOnboarded();
     router.push('/chat');
-  };
+  }
 
   return (
-    <section className="py-24 px-6 bg-[var(--bg)]">
-      <div className="max-w-2xl mx-auto text-center">
-        <motion.h2
-          initial={{ opacity: 0, y: 20 }}
-          whileInView={{ opacity: 1, y: 0 }}
-          viewport={{ once: true }}
-          className="text-3xl md:text-4xl font-[family-name:var(--font-display)] font-semibold mb-4 text-[var(--fg)]"
-        >
-          How Should I Respond?
-        </motion.h2>
-        <motion.p
-          initial={{ opacity: 0 }}
-          whileInView={{ opacity: 1 }}
-          viewport={{ once: true }}
-          className="text-[var(--fg-secondary)] mb-10"
-        >
-          Select your role so answers match your level of expertise
-        </motion.p>
-        <div className="grid grid-cols-2 gap-4 mb-8">
-          {ROLES.map((role) => (
-            <motion.button
-              key={role.value}
-              whileHover={{ scale: 1.02 }}
-              whileTap={{ scale: 0.98 }}
-              onClick={() => setSelected(role.value)}
-              className={`p-5 rounded-2xl border-2 transition-all duration-200 text-left ${
-                selected === role.value
-                  ? 'border-[var(--accent)] bg-[var(--accent-soft)] shadow-[var(--shadow-glow)]'
-                  : 'border-[var(--border)] hover:border-[var(--border-strong)] bg-[var(--bg-card)]'
-              }`}
-            >
-              <span className={`inline-flex items-center justify-center w-9 h-9 rounded-lg text-xs font-bold tracking-wide ${
-                selected === role.value
-                  ? 'bg-[var(--accent)] text-white'
-                  : 'bg-[var(--bg-secondary)] text-[var(--fg-muted)]'
-              }`}>
-                {role.abbr}
-              </span>
-              <h3 className="font-semibold text-[var(--fg)] mt-3">{role.label}</h3>
-              <p className="text-sm text-[var(--fg-muted)] mt-0.5">{role.description}</p>
-            </motion.button>
-          ))}
+    <section ref={sectionRef} className="px-6 pb-24 pt-10 md:pb-32">
+      <div className="mx-auto max-w-7xl rounded-[2.75rem] border border-[var(--line-strong)] bg-[linear-gradient(135deg,rgba(15,22,41,0.9),rgba(12,18,32,0.96))] px-6 py-8 shadow-[0_28px_90px_rgba(0,0,0,0.28)] md:px-10 md:py-10">
+        <div className="grid gap-8 lg:grid-cols-[0.9fr_1.1fr] lg:items-end">
+          <div className="cta-copy max-w-2xl">
+            <p className="text-xs font-semibold uppercase tracking-[0.32em] text-[var(--accent-strong)]">
+              Start Here
+            </p>
+            <h2 className="mt-5 font-[family-name:var(--font-display)] text-4xl font-semibold tracking-[-0.05em] text-[var(--fg)] md:text-6xl">
+              Pick your role.
+              <span className="block text-[var(--fg-soft)]">Get the same guidance in the right tone.</span>
+            </h2>
+            <p className="mt-5 max-w-xl text-base leading-8 text-[var(--fg-secondary)]">
+              Clinicians, researchers, students, and patients do not need the same wording. The
+              evidence stays the same, but the explanation style adapts to the person reading it.
+            </p>
+          </div>
+
+          <div className="role-surface rounded-[2.1rem] border border-[var(--line-strong)] bg-[rgba(15,22,41,0.82)] p-5 shadow-[0_24px_60px_rgba(0,0,0,0.24)] backdrop-blur-xl">
+            <div className="grid gap-3 md:grid-cols-2">
+              {ROLES.map((role) => {
+                const isSelected = selected === role.value;
+                return (
+                  <button
+                    key={role.value}
+                    type="button"
+                    onClick={() => setSelected(role.value)}
+                    className={`rounded-[1.45rem] border p-5 text-left transition duration-300 ${
+                      isSelected
+                        ? 'border-[var(--accent)]/35 bg-[linear-gradient(180deg,rgba(15,22,41,0.96),rgba(19,27,51,0.9))] shadow-[0_18px_45px_rgba(0,212,255,0.12)]'
+                        : 'border-[var(--line-soft)] bg-[var(--bg-card)] hover:border-[var(--line-strong)]'
+                    }`}
+                  >
+                    <div className="flex items-center justify-between">
+                      <span className="text-lg font-semibold text-[var(--fg)]">{role.label}</span>
+                      <span
+                        className={`h-3 w-3 rounded-full transition ${
+                          isSelected ? 'bg-[var(--accent)] shadow-[0_0_18px_var(--accent-glow)]' : 'bg-[var(--line-strong)]'
+                        }`}
+                      />
+                    </div>
+                    <p className="mt-3 text-sm leading-7 text-[var(--fg-secondary)]">{role.note}</p>
+                  </button>
+                );
+              })}
+            </div>
+
+            <div className="mt-5 flex flex-col gap-4 rounded-[1.55rem] border border-[var(--line-soft)] bg-[var(--bg-card)] p-4 md:flex-row md:items-center md:justify-between">
+              <div>
+                <p className="text-[10px] font-semibold uppercase tracking-[0.28em] text-[var(--fg-muted)]">
+                  Ready To Explore
+                </p>
+                <p className="mt-2 text-sm leading-7 text-[var(--fg-secondary)]">
+                  Launch the chat with a role-aware tone and the same citation-first product behavior.
+                </p>
+              </div>
+              <button
+                type="button"
+                onClick={handleStart}
+                className="rounded-full bg-[var(--fg)] px-6 py-3 text-sm font-semibold text-[var(--bg-strong)] shadow-[0_20px_45px_rgba(15,23,42,0.16)] transition duration-300 hover:-translate-y-0.5"
+              >
+                Start Asking
+              </button>
+            </div>
+          </div>
         </div>
-        <motion.button
-          whileHover={{ scale: 1.02 }}
-          whileTap={{ scale: 0.98 }}
-          onClick={handleStart}
-          disabled={!selected}
-          className="px-8 py-4 bg-[var(--accent)] text-white font-semibold rounded-xl disabled:opacity-40 disabled:cursor-not-allowed hover:bg-[var(--accent-hover)] hover:shadow-[var(--shadow-glow)] transition-all duration-200"
-        >
-          Start Asking
-        </motion.button>
       </div>
     </section>
   );

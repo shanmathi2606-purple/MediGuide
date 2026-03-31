@@ -5,12 +5,24 @@ import type { PathwayNode } from '@/types';
 interface NodeDetailPanelProps {
   node: PathwayNode | null;
   onClose: () => void;
+  selectedStrategy?: string;
 }
 
-export function NodeDetailPanel({ node, onClose }: NodeDetailPanelProps) {
+function matchesStrategy(node: PathwayNode | null, selectedStrategy?: string) {
+  if (!node || !selectedStrategy) return false;
+  const lower = selectedStrategy.toLowerCase();
   return (
-    <aside className="rounded-2xl border border-[var(--border)] bg-[var(--bg-card)] p-5">
-      <div className="mb-4 flex items-start justify-between gap-4">
+    node.guidelineRef.toLowerCase().includes(lower) ||
+    node.citations.some((citation) => citation.source.toLowerCase().includes(lower))
+  );
+}
+
+export function NodeDetailPanel({ node, onClose, selectedStrategy }: NodeDetailPanelProps) {
+  const strategyMatch = matchesStrategy(node, selectedStrategy);
+  return (
+    <aside className="rounded-2xl border border-[var(--border)] bg-[var(--bg-card)] p-5 shadow-[var(--shadow-glow)]">
+      <div className="mb-1 h-[2px] w-12 rounded-full bg-[var(--accent)]" />
+      <div className="mb-4 mt-4 flex items-start justify-between gap-4">
         <div>
           <p className="text-xs font-semibold uppercase tracking-[0.3em] text-[var(--accent)]">Node detail</p>
           <h2 className="mt-2 font-[family-name:var(--font-display)] text-xl font-semibold text-[var(--fg)]">
@@ -21,7 +33,7 @@ export function NodeDetailPanel({ node, onClose }: NodeDetailPanelProps) {
           <button
             type="button"
             onClick={onClose}
-            className="rounded-full border border-[var(--border)] px-3 py-1 text-sm text-[var(--fg-muted)] transition hover:text-[var(--fg)]"
+            className="rounded-full border border-[var(--border)] px-3 py-1 text-sm text-[var(--fg-muted)] transition hover:border-[var(--accent)] hover:text-[var(--fg)]"
           >
             Clear
           </button>
@@ -30,14 +42,28 @@ export function NodeDetailPanel({ node, onClose }: NodeDetailPanelProps) {
 
       {node ? (
         <div className="space-y-4 text-sm text-[var(--fg-secondary)]">
+          {selectedStrategy ? (
+            <div className={`rounded-2xl border p-4 ${strategyMatch ? 'border-[var(--accent)]/35 bg-[var(--accent-soft)]' : 'border-[var(--border)] bg-[var(--bg-secondary)]'}`}>
+              <p className="text-xs font-semibold uppercase tracking-[0.25em] text-[var(--accent)]">Selected strategy</p>
+              <p className="mt-2 font-medium text-[var(--fg)]">{selectedStrategy}</p>
+              <p className="mt-2 text-xs">
+                {strategyMatch
+                  ? 'This node is directly supported by the strategy you chose from the comparison view.'
+                  : 'This node remains in the stage pathway, but it is not the strongest match for the selected strategy.'}
+              </p>
+            </div>
+          ) : null}
           <p>{node.description}</p>
-          <div className="rounded-2xl bg-[var(--bg-secondary)] p-4">
+          <div className="rounded-2xl border border-[var(--border)] bg-[var(--bg-secondary)] p-4">
             <p className="text-xs font-semibold uppercase tracking-[0.25em] text-[var(--fg-muted)]">Guideline reference</p>
             <p className="mt-2 font-medium text-[var(--fg)]">{node.guidelineRef}</p>
           </div>
           <div className="space-y-3">
             {node.citations.map((citation) => (
-              <div key={`${node.id}-${citation.id}`} className="rounded-2xl border border-[var(--border)] p-4">
+              <div
+                key={`${node.id}-${citation.id}`}
+                className="rounded-2xl border border-[var(--border)] bg-[var(--bg-secondary)] p-4"
+              >
                 <p className="font-medium text-[var(--fg)]">
                   [{citation.id}] {citation.source}
                 </p>

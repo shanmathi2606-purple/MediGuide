@@ -9,7 +9,7 @@ interface ThemeContextType {
 }
 
 const ThemeContext = createContext<ThemeContextType>({
-  theme: 'light',
+  theme: 'dark',
   toggleTheme: () => {},
 });
 
@@ -19,16 +19,16 @@ export function useTheme() {
 
 export function ThemeProvider({ children }: { children: ReactNode }) {
   const [theme, setTheme] = useState<Theme>(() => {
-    if (typeof window === 'undefined') return 'light';
+    if (typeof window === 'undefined') return 'dark';
 
     const stored = localStorage.getItem('gastric-cancer-prefs');
-    if (!stored) return 'light';
+    if (!stored) return 'dark';
 
     try {
       const prefs = JSON.parse(stored) as { theme?: Theme };
-      return prefs.theme ?? 'light';
+      return prefs.theme ?? 'dark';
     } catch {
-      return 'light';
+      return 'dark';
     }
   });
 

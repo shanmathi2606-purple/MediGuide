@@ -2,15 +2,36 @@ import { GoogleGenerativeAI } from '@google/generative-ai';
 import { withRetry, timeoutError } from './errors';
 import { withRateLimit } from './rate-limiter';
 
-const genAI = new GoogleGenerativeAI(process.env.GOOGLE_API_KEY!);
+// ── Embeddings: Google (free tier, separate quota) ──
 
-const chatModel = genAI.getGenerativeModel({ model: 'gemini-2.5-flash' });
-const embeddingModel = genAI.getGenerativeModel({ model: 'text-embedding-004' });
+let _genAI: GoogleGenerativeAI | null = null;
+let _embeddingModel: ReturnType<GoogleGenerativeAI['getGenerativeModel']> | null = null;
+
+function getGoogleApiKey(): string {
+  const key = process.env.GOOGLE_API_KEY?.trim();
+  if (!key) {
+    throw new Error('GOOGLE_API_KEY is missing. Set it in .env or .env.local.');
+  }
+  return key;
+}
+
+function getEmbeddingModel() {
+  if (!_embeddingModel) {
+    const key = getGoogleApiKey();
+    _genAI = new GoogleGenerativeAI(key);
+    _embeddingModel = _genAI.getGenerativeModel({ model: process.env.GEMINI_EMBED_MODEL?.trim() || 'gemini-embedding-001' });
+  }
+  return _embeddingModel;
+}
 
 export async function embedText(text: string): Promise<number[]> {
   return withRateLimit(() => withRetry(async () => {
-    const result = await embeddingModel.embedContent(text);
-    return result.embedding.values;
+    const result = await getEmbeddingModel().embedContent(text);
+    const values = result.embedding?.values;
+    if (!values?.length) {
+      throw new Error('Embedding API returned no vector values.');
+    }
+    return values;
   }, 3));
 }
 
@@ -25,32 +46,112 @@ export async function embedTexts(texts: string[]): Promise<number[][]> {
   return allEmbeddings;
 }
 
+// ── Chat & Generation: OpenRouter ──
+
+function getOpenRouterApiKey(): string {
+  const key = process.env.OPENROUTER_API_KEY?.trim();
+  if (!key) {
+    throw new Error('OPENROUTER_API_KEY is missing. Set it in .env or .env.local.');
+  }
+  return key;
+}
+
+const OPENROUTER_BASE = 'https://openrouter.ai/api/v1';
+const CHAT_MODEL = process.env.OPENROUTER_CHAT_MODEL?.trim() || 'arcee-ai/trinity-large-preview:free';
+
+async function openRouterChat(
+  messages: { role: string; content: string }[],
+  stream: false,
+  model?: string,
+): Promise<string>;
+async function openRouterChat(
+  messages: { role: string; content: string }[],
+  stream: true,
+  model?: string,
+): Promise<ReadableStream<Uint8Array>>;
+async function openRouterChat(
+  messages: { role: string; content: string }[],
+  stream: boolean,
+  model?: string,
+): Promise<string | ReadableStream<Uint8Array>> {
+  const res = await fetch(`${OPENROUTER_BASE}/chat/completions`, {
+    method: 'POST',
+    headers: {
+      'Authorization': `Bearer ${getOpenRouterApiKey()}`,
+      'Content-Type': 'application/json',
+      'HTTP-Referer': 'http://localhost:3000',
+      'X-Title': 'GastroGuide AI',
+    },
+    body: JSON.stringify({ model: model || CHAT_MODEL, messages, stream }),
+  });
+
+  if (!res.ok) {
+    const err = await res.text();
+    throw new Error(`OpenRouter API error (${res.status}): ${err}`);
+  }
+
+  if (stream) {
+    if (!res.body) throw new Error('No response body for stream');
+    return res.body;
+  }
+
+  const data = await res.json();
+  return data.choices?.[0]?.message?.content ?? '';
+}
+
 export async function* streamChat(
   systemPrompt: string,
   userMessage: string,
   context: string,
   conversationHistory: { role: 'user' | 'assistant'; content: string }[] = [],
+  model?: string,
 ): AsyncGenerator<string> {
-  const historyBlock = conversationHistory.length
-    ? `\n\n--- Conversation History ---\n${conversationHistory
-        .map((entry) => `${entry.role === 'user' ? 'User' : 'Assistant'}: ${entry.content}`)
-        .join('\n')}\n--- End Conversation History ---`
-    : '';
-  const fullPrompt = `${systemPrompt}\n\n--- Context ---\n${context}\n--- End Context ---${historyBlock}\n\nQuestion: ${userMessage}`;
+  const messages: { role: string; content: string }[] = [
+    { role: 'system', content: `${systemPrompt}\n\n--- Context ---\n${context}\n--- End Context ---` },
+    ...conversationHistory.map((entry) => ({ role: entry.role, content: entry.content })),
+    { role: 'user', content: userMessage },
+  ];
 
-  const result = await withRetry(async () => {
-    return chatModel.generateContentStream(fullPrompt);
+  const body = await withRetry(async () => {
+    return openRouterChat(messages, true, model);
   }, 3);
 
-  const timeoutMs = 30000;
+  const reader = body.getReader();
+  const decoder = new TextDecoder();
+  const timeoutMs = 60000;
   const startTime = Date.now();
+  let buffer = '';
 
-  for await (const chunk of result.stream) {
-    if (Date.now() - startTime > timeoutMs) {
-      throw timeoutError();
+  try {
+    while (true) {
+      if (Date.now() - startTime > timeoutMs) {
+        throw timeoutError();
+      }
+
+      const { done, value } = await reader.read();
+      if (done) break;
+
+      buffer += decoder.decode(value, { stream: true });
+      const lines = buffer.split('\n');
+      buffer = lines.pop() || '';
+
+      for (const line of lines) {
+        const trimmed = line.trim();
+        if (!trimmed || !trimmed.startsWith('data: ')) continue;
+        const payload = trimmed.slice(6);
+        if (payload === '[DONE]') return;
+
+        try {
+          const parsed = JSON.parse(payload);
+          const text = parsed.choices?.[0]?.delta?.content;
+          if (text) yield text;
+        } catch {
+          // skip malformed chunks
+        }
+      }
     }
-    const text = chunk.text();
-    if (text) yield text;
+  } finally {
+    reader.releaseLock();
   }
 }
 
@@ -62,9 +163,7 @@ export async function generateComparison(
   sourceA: string,
   sourceB: string,
 ): Promise<string> {
-  const prompt = `${systemPrompt}
-
-Compare the following two guideline sources on the topic of "${topic}".
+  const prompt = `Compare the following two guideline sources on the topic of "${topic}".
 
 --- Source A: ${sourceA} ---
 ${contextA}
@@ -75,11 +174,72 @@ ${contextB}
 Generate a structured comparison as a markdown table with columns: Aspect, ${sourceA}, ${sourceB}, Agreement (Agree/Differ/Partial).
 Include citation numbers [A1], [A2] for Source A and [B1], [B2] for Source B.`;
 
-  const result = await withRetry(async () => {
-    return chatModel.generateContent(prompt);
+  return withRetry(async () => {
+    return openRouterChat(
+      [
+        { role: 'system', content: systemPrompt },
+        { role: 'user', content: prompt },
+      ],
+      false,
+    );
   }, 3);
+}
 
-  return result.response.text();
+export async function generatePathway(
+  systemPrompt: string,
+  context: string,
+  stage: string,
+  topic?: string,
+  strategy?: string,
+): Promise<string> {
+  const prompt = `Build a gastric cancer treatment pathway as JSON.
+
+Stage: ${stage}
+Topic focus: ${topic || 'general stage management'}
+Preferred strategy/source: ${strategy || 'none specified'}
+
+Use ONLY the provided cited context.
+
+Return ONLY valid JSON with this shape:
+{
+  "title": "string",
+  "description": "string",
+  "nodes": [
+    {
+      "id": "kebab-case-id",
+      "label": "string",
+      "description": "string",
+      "type": "diagnosis|staging|surgery|chemotherapy|radiation|palliative|followup",
+      "guidelineRef": "string",
+      "citationIds": [1, 2]
+    }
+  ],
+  "edges": [
+    {
+      "id": "edge-id",
+      "source": "node-id",
+      "target": "node-id",
+      "label": "optional string"
+    }
+  ]
+}
+
+Rules:
+- 4 to 7 nodes.
+- Every node must have at least one citation id.
+- Prefer a clinically logical sequence.
+- If a chosen strategy/source is provided, bias the pathway toward that source where the context supports it.
+- Do not invent citations or facts.`;
+
+  return withRetry(async () => {
+    return openRouterChat(
+      [
+        { role: 'system', content: systemPrompt },
+        { role: 'user', content: `${prompt}\n\n--- Context ---\n${context}\n--- End Context ---` },
+      ],
+      false,
+    );
+  }, 3);
 }
 
 export async function rerankChunks(
@@ -93,20 +253,24 @@ ${chunks.map((c, i) => `Chunk ${i}: ${c.content.slice(0, 300)}`).join('\n\n')}
 
 Respond with ONLY a JSON array of objects: [{"index": 0, "score": 7}, ...]`;
 
-  const result = await withRetry(async () => {
-    return chatModel.generateContent(prompt);
+  const text = await withRetry(async () => {
+    return openRouterChat(
+      [{ role: 'user', content: prompt }],
+      false,
+    );
   }, 3);
 
-  const text = result.response.text();
   const jsonMatch = text.match(/\[[\s\S]*\]/);
   if (!jsonMatch) return chunks.map((c) => ({ id: c.id, score: 5 }));
 
   try {
     const scores: { index: number; score: number }[] = JSON.parse(jsonMatch[0]);
-    return scores.map((s) => ({
-      id: chunks[s.index]?.id ?? '',
-      score: s.score,
-    })).filter((s) => s.id);
+    return scores
+      .filter((s) => Number.isInteger(s.index) && s.index >= 0 && s.index < chunks.length)
+      .map((s) => ({
+        id: chunks[s.index].id,
+        score: s.score,
+      }));
   } catch {
     return chunks.map((c) => ({ id: c.id, score: 5 }));
   }

@@ -1,5 +1,6 @@
 'use client';
 
+import { useRouter } from 'next/navigation';
 import ReactMarkdown from 'react-markdown';
 import remarkGfm from 'remark-gfm';
 import type { Citation } from '@/types';
@@ -9,20 +10,45 @@ interface ComparisonTableProps {
   citationsA: Citation[];
   citationsB: Citation[];
   isLoading: boolean;
+  sourceA: string;
+  sourceB: string;
+  topic: string;
 }
 
-export function ComparisonTable({ content, citationsA, citationsB, isLoading }: ComparisonTableProps) {
+function inferStageFromTopic(topic: string): string | null {
+  const lower = topic.toLowerCase();
+  if (lower.includes('metastatic') || lower.includes('stage iv') || lower.includes('stage 4')) return 'stage-iv';
+  if (lower.includes('stage iii') || lower.includes('stage 3')) return 'stage-iii';
+  if (lower.includes('stage ii') || lower.includes('stage 2')) return 'stage-ii';
+  if (lower.includes('stage i') || lower.includes('stage 1')) return 'stage-i';
+  return null;
+}
+
+export function ComparisonTable({
+  content,
+  citationsA,
+  citationsB,
+  isLoading,
+  sourceA,
+  sourceB,
+  topic,
+}: ComparisonTableProps) {
+  const router = useRouter();
+
   if (isLoading) {
     return (
-      <div className="rounded-2xl border border-dashed border-[var(--border)] p-8 text-sm text-[var(--fg-muted)]">
-        Generating comparison from the selected sources.
+      <div className="rounded-2xl border border-dashed border-[var(--border)] bg-[var(--bg-card)] p-8 text-sm text-[var(--fg-muted)]">
+        <div className="flex items-center gap-3">
+          <span className="inline-block h-2 w-2 animate-pulse rounded-full bg-[var(--accent)]" />
+          Generating comparison from the selected sources.
+        </div>
       </div>
     );
   }
 
   if (!content) {
     return (
-      <div className="rounded-2xl border border-dashed border-[var(--border)] p-8 text-sm text-[var(--fg-muted)]">
+      <div className="rounded-2xl border border-dashed border-[var(--border)] bg-[var(--bg-card)] p-8 text-sm text-[var(--fg-muted)]">
         Pick two sources and a topic to generate a side-by-side comparison.
       </div>
     );
@@ -30,9 +56,35 @@ export function ComparisonTable({ content, citationsA, citationsB, isLoading }: 
 
   return (
     <div className="space-y-6">
-      <div className="rounded-2xl border border-[var(--border)] bg-[var(--bg-card)] p-6">
+      <div className="glow-card rounded-2xl border border-[var(--border)] bg-[var(--bg-card)] p-6 shadow-[var(--shadow-glow)]">
         <div className="prose-custom max-w-none">
           <ReactMarkdown remarkPlugins={[remarkGfm]}>{content}</ReactMarkdown>
+        </div>
+      </div>
+
+      <div className="glow-card rounded-2xl border border-[var(--border)] bg-[var(--bg-card)] p-6 shadow-[var(--shadow-glow)]">
+        <p className="text-xs font-semibold uppercase tracking-[0.28em] text-[var(--accent)]">Pathway Decision</p>
+        <h3 className="mt-2 font-[family-name:var(--font-display)] text-2xl font-semibold text-[var(--fg)]">
+          Choose which strategy to follow next.
+        </h3>
+        <p className="mt-3 max-w-2xl text-sm leading-7 text-[var(--fg-secondary)]">
+          After comparing the approaches, pick the source you want to follow and open the treatment pathway view with that decision carried forward.
+        </p>
+        <div className="mt-5 flex flex-wrap gap-3">
+          {[sourceA, sourceB].map((source) => {
+            const stage = inferStageFromTopic(topic);
+            const href = `/pathways?strategy=${encodeURIComponent(source)}&topic=${encodeURIComponent(topic)}${stage ? `&stage=${encodeURIComponent(stage)}` : ''}`;
+            return (
+              <button
+                key={source}
+                type="button"
+                onClick={() => router.push(href)}
+                className="rounded-full border border-[var(--border)] bg-[var(--bg-secondary)] px-4 py-2 text-sm font-medium text-[var(--fg-secondary)] transition hover:border-[var(--accent)] hover:text-[var(--fg)]"
+              >
+                Follow {source}
+              </button>
+            );
+          })}
         </div>
       </div>
 
@@ -46,14 +98,17 @@ export function ComparisonTable({ content, citationsA, citationsB, isLoading }: 
 
 function CitationList({ title, items }: { title: string; items: Citation[] }) {
   return (
-    <div className="rounded-2xl border border-[var(--border)] bg-[var(--bg-card)] p-6">
+    <div className="glow-card rounded-2xl border border-[var(--border)] bg-[var(--bg-card)] p-6 shadow-[var(--shadow-glow)]">
       <h3 className="text-lg font-semibold text-[var(--fg)]">{title}</h3>
       <div className="mt-4 space-y-3">
         {items.length === 0 ? (
           <p className="text-sm text-[var(--fg-muted)]">No citations returned.</p>
         ) : (
           items.map((citation) => (
-            <div key={`${title}-${citation.id}`} className="rounded-2xl bg-[var(--bg-secondary)] p-4 text-sm">
+            <div
+              key={`${title}-${citation.id}`}
+              className="rounded-2xl border border-[var(--border)] bg-[var(--bg-secondary)] p-4 text-sm"
+            >
               <p className="font-medium text-[var(--fg)]">
                 [{citation.id}] {citation.source}
               </p>

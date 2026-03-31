@@ -1,8 +1,8 @@
 'use client';
 
-import { Cell, Pie, PieChart, ResponsiveContainer, Tooltip } from 'recharts';
+import { Cell, Legend, Pie, PieChart, ResponsiveContainer, Tooltip } from 'recharts';
 
-const COLORS = ['#c2652a', '#e8923a', '#a8561f', '#d4a574', '#78716c', '#57534e'];
+const COLORS = ['#00d4ff', '#8b5cf6', '#22d3ee', '#a78bfa', '#06b6d4', '#7c3aed'];
 
 interface SourcePieChartProps {
   data: Record<string, number>;
@@ -24,21 +24,22 @@ export function SourcePieChart({ data }: SourcePieChartProps) {
               <Cell key={entry.name} fill={COLORS[index % COLORS.length]} />
             ))}
           </Pie>
-          <Tooltip />
+          <Tooltip
+            contentStyle={{
+              backgroundColor: '#0f1629',
+              border: '1px solid rgba(0,212,255,0.2)',
+              borderRadius: '12px',
+              color: '#e2e8f0',
+              fontSize: '13px',
+            }}
+          />
+          <Legend
+            formatter={(value: string) => (
+              <span style={{ color: '#94a3b8', fontSize: '13px' }}>{value}</span>
+            )}
+          />
         </PieChart>
       </ResponsiveContainer>
-      <div className="mt-4 flex flex-wrap gap-3">
-        {rows.map((entry, index) => (
-          <div key={entry.name} className="flex items-center gap-2 text-sm text-[var(--fg-secondary)]">
-            <span
-              className="h-3 w-3 rounded-full"
-              style={{ backgroundColor: COLORS[index % COLORS.length] }}
-              aria-hidden="true"
-            />
-            {entry.name}
-          </div>
-        ))}
-      </div>
     </div>
   );
 }

@@ -48,7 +48,7 @@ export function chromaError(): AppError {
 
 export function timeoutError(): AppError {
   return new AppError(
-    'Request timed out after 30s',
+    'Request timed out after 60s',
     'TIMEOUT',
     'The request took too long. Please try a simpler question.',
   );

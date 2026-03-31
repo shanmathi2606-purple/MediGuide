@@ -1,0 +1,94 @@
+<h2>Benchmark Results — How should we visualize them?</h2>
+<p class="subtitle">Showing RAG vs Non-RAG performance across sample questions</p>
+
+<div class="options">
+  <div class="option" data-choice="a" onclick="toggleSelect(this)">
+    <div class="letter">A</div>
+    <div class="content">
+      <h3>Interactive Scorecard Dashboard</h3>
+      <p>Big animated counters at top (overall accuracy %, avg response time, citation %), then a scrollable table of all sample questions with per-question scores. Filter by topic/difficulty.</p>
+      <div class="mockup" style="margin-top:12px">
+        <div class="mockup-header">Scorecard Preview</div>
+        <div class="mockup-body" style="padding:16px">
+          <div style="display:flex;gap:12px;margin-bottom:16px">
+            <div style="flex:1;background:rgba(0,212,255,0.08);border-radius:8px;padding:12px;text-align:center;border:1px solid rgba(0,212,255,0.15)">
+              <div style="font-size:28px;font-weight:800;color:#00d4ff">94.2%</div>
+              <div style="font-size:11px;color:#64748b">RAG Accuracy</div>
+            </div>
+            <div style="flex:1;background:rgba(139,92,246,0.08);border-radius:8px;padding:12px;text-align:center;border:1px solid rgba(139,92,246,0.15)">
+              <div style="font-size:28px;font-weight:800;color:#8b5cf6">61.8%</div>
+              <div style="font-size:11px;color:#64748b">Non-RAG Accuracy</div>
+            </div>
+            <div style="flex:1;background:rgba(16,185,129,0.08);border-radius:8px;padding:12px;text-align:center;border:1px solid rgba(16,185,129,0.15)">
+              <div style="font-size:28px;font-weight:800;color:#10b981">1.2s</div>
+              <div style="font-size:11px;color:#64748b">Avg Response</div>
+            </div>
+            <div style="flex:1;background:rgba(245,158,11,0.08);border-radius:8px;padding:12px;text-align:center;border:1px solid rgba(245,158,11,0.15)">
+              <div style="font-size:28px;font-weight:800;color:#f59e0b">87.5%</div>
+              <div style="font-size:11px;color:#64748b">Citation Coverage</div>
+            </div>
+          </div>
+          <div style="font-size:11px;color:#64748b;border-top:1px solid rgba(255,255,255,0.05);padding-top:8px">
+            <div style="display:flex;justify-content:space-between;padding:4px 0;border-bottom:1px solid rgba(255,255,255,0.03)">
+              <span>Q1: What is FLOT regimen?</span><span style="color:#10b981">✓ RAG</span><span style="color:#ef4444">✗ Non-RAG</span>
+            </div>
+            <div style="display:flex;justify-content:space-between;padding:4px 0;border-bottom:1px solid rgba(255,255,255,0.03)">
+              <span>Q2: D2 lymphadenectomy indications?</span><span style="color:#10b981">✓ RAG</span><span style="color:#10b981">✓ Non-RAG</span>
+            </div>
+            <div style="display:flex;justify-content:space-between;padding:4px 0">
+              <span>Q3: HER2 testing guidelines...</span><span style="color:#10b981">✓ RAG</span><span style="color:#ef4444">✗ Non-RAG</span>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <div class="option" data-choice="b" onclick="toggleSelect(this)">
+    <div class="letter">B</div>
+    <div class="content">
+      <h3>Visual Charts + Graphs</h3>
+      <p>Radar chart comparing dimensions, bar chart of per-category accuracy, line chart of response times, animated gauge needles. More graphical, presentation-ready.</p>
+      <div class="mockup" style="margin-top:12px">
+        <div class="mockup-header">Charts Preview</div>
+        <div class="mockup-body" style="padding:16px;display:flex;gap:12px">
+          <div style="flex:1;text-align:center">
+            <div style="width:100px;height:100px;border-radius:50%;border:6px solid rgba(0,212,255,0.3);margin:0 auto 8px;position:relative;display:flex;align-items:center;justify-content:center">
+              <div style="position:absolute;top:0;left:0;width:100%;height:100%;border-radius:50%;border:6px solid transparent;border-top-color:#00d4ff;border-right-color:#00d4ff;border-bottom-color:#00d4ff;transform:rotate(20deg)"></div>
+              <span style="font-size:20px;font-weight:800;color:#00d4ff">94%</span>
+            </div>
+            <div style="font-size:11px;color:#64748b">RAG Accuracy</div>
+          </div>
+          <div style="flex:1;display:flex;flex-direction:column;gap:6px;justify-content:center">
+            <div style="display:flex;align-items:center;gap:6px;font-size:11px;color:#94a3b8">
+              <span style="width:50px">Staging</span>
+              <div style="flex:1;height:14px;background:rgba(255,255,255,0.05);border-radius:7px;overflow:hidden">
+                <div style="width:95%;height:100%;background:linear-gradient(90deg,#00d4ff,#8b5cf6);border-radius:7px"></div>
+              </div>
+            </div>
+            <div style="display:flex;align-items:center;gap:6px;font-size:11px;color:#94a3b8">
+              <span style="width:50px">Chemo</span>
+              <div style="flex:1;height:14px;background:rgba(255,255,255,0.05);border-radius:7px;overflow:hidden">
+                <div style="width:88%;height:100%;background:linear-gradient(90deg,#00d4ff,#8b5cf6);border-radius:7px"></div>
+              </div>
+            </div>
+            <div style="display:flex;align-items:center;gap:6px;font-size:11px;color:#94a3b8">
+              <span style="width:50px">Surgery</span>
+              <div style="flex:1;height:14px;background:rgba(255,255,255,0.05);border-radius:7px;overflow:hidden">
+                <div style="width:92%;height:100%;background:linear-gradient(90deg,#00d4ff,#8b5cf6);border-radius:7px"></div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <div class="option" data-choice="c" onclick="toggleSelect(this)">
+    <div class="letter">C</div>
+    <div class="content">
+      <h3>Both — Scorecard + Charts Combined</h3>
+      <p>Hero counters at top, then a tabbed section: "Overview" (charts/graphs), "Details" (per-question table), "Export" (download as PowerPoint/PDF). Full presentation-grade experience.</p>
+    </div>
+  </div>
+</div>

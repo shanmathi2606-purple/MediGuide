@@ -1,10 +1,8 @@
 export function Footer() {
   return (
-    <footer className="relative bg-[var(--bg-secondary)]">
-      {/* Warm amber accent line at top */}
-      <div className="h-px bg-gradient-to-r from-transparent via-[var(--accent)] to-transparent opacity-30" />
-      {/* Separator */}
-      <div className="h-px bg-[var(--border)]" />
+    <footer className="relative bg-[var(--bg-secondary)] border-t border-[var(--border)]">
+      {/* Cyan accent line at top */}
+      <div className="h-px bg-gradient-to-r from-transparent via-[var(--accent)] to-transparent opacity-40" />
 
       <div className="max-w-7xl mx-auto px-6 py-10">
         <p className="text-xs text-[var(--fg-muted)] text-center leading-relaxed max-w-2xl mx-auto">

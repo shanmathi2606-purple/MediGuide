@@ -1,0 +1,75 @@
+<h2>RAG ON vs OFF — How should users compare?</h2>
+<p class="subtitle">Pick the interaction model that feels most "wow"</p>
+
+<div class="options">
+  <div class="option" data-choice="a" onclick="toggleSelect(this)">
+    <div class="letter">A</div>
+    <div class="content">
+      <h3>Split Screen (Side-by-Side)</h3>
+      <p>User asks one question → both RAG and Non-RAG answers appear simultaneously in two columns. Real-time streaming in both panels. Always visible comparison.</p>
+      <div class="mockup" style="margin-top:12px">
+        <div class="mockup-header">Split View Preview</div>
+        <div class="mockup-body" style="display:flex;gap:8px;min-height:180px">
+          <div style="flex:1;background:rgba(0,212,255,0.08);border-radius:8px;padding:16px;border:1px solid rgba(0,212,255,0.2)">
+            <div style="font-weight:700;color:#00d4ff;margin-bottom:8px;font-size:13px">🟢 RAG ON</div>
+            <div style="font-size:12px;color:#94a3b8;line-height:1.6">
+              According to NCCN guidelines [1], perioperative chemotherapy with FLOT regimen is recommended...<br><br>
+              <span style="background:rgba(0,212,255,0.15);padding:2px 6px;border-radius:4px;font-size:11px">[1] NCCN v2.2024</span>
+              <span style="background:rgba(0,212,255,0.15);padding:2px 6px;border-radius:4px;font-size:11px">[2] ESMO 2023</span>
+            </div>
+          </div>
+          <div style="flex:1;background:rgba(139,92,246,0.08);border-radius:8px;padding:16px;border:1px solid rgba(139,92,246,0.2)">
+            <div style="font-weight:700;color:#8b5cf6;margin-bottom:8px;font-size:13px">🔴 RAG OFF</div>
+            <div style="font-size:12px;color:#94a3b8;line-height:1.6">
+              Gastric cancer treatment typically involves chemotherapy regimens. Common approaches include various drug combinations...<br><br>
+              <span style="color:#f59e0b;font-size:11px;font-style:italic">⚠ No citations — general knowledge only</span>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <div class="option" data-choice="b" onclick="toggleSelect(this)">
+    <div class="letter">B</div>
+    <div class="content">
+      <h3>Toggle Switch (One View, Switch Mode)</h3>
+      <p>Single chat area with a prominent ON/OFF toggle. User switches between modes. Chat history shows which mode each message used. Simpler, cleaner layout.</p>
+      <div class="mockup" style="margin-top:12px">
+        <div class="mockup-header">Toggle Preview</div>
+        <div class="mockup-body" style="min-height:120px;padding:16px">
+          <div style="display:flex;align-items:center;justify-content:center;gap:12px;margin-bottom:16px">
+            <span style="color:#94a3b8;font-size:13px">RAG OFF</span>
+            <div style="width:52px;height:28px;background:linear-gradient(135deg,#00d4ff,#8b5cf6);border-radius:14px;position:relative;cursor:pointer">
+              <div style="width:22px;height:22px;background:white;border-radius:50%;position:absolute;top:3px;right:3px"></div>
+            </div>
+            <span style="color:#00d4ff;font-weight:700;font-size:13px">RAG ON</span>
+          </div>
+          <div style="font-size:12px;color:#94a3b8;text-align:center">Messages tagged with mode used</div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <div class="option" data-choice="c" onclick="toggleSelect(this)">
+    <div class="letter">C</div>
+    <div class="content">
+      <h3>Hybrid — Toggle + On-Demand Split</h3>
+      <p>Default is single view with toggle. But a "Compare" button on any answer opens a split overlay showing how RAG vs Non-RAG would answer the same question. Best of both worlds.</p>
+      <div class="mockup" style="margin-top:12px">
+        <div class="mockup-header">Hybrid Preview</div>
+        <div class="mockup-body" style="min-height:120px;padding:16px">
+          <div style="display:flex;align-items:center;justify-content:center;gap:12px;margin-bottom:12px">
+            <div style="width:52px;height:28px;background:linear-gradient(135deg,#00d4ff,#8b5cf6);border-radius:14px;position:relative">
+              <div style="width:22px;height:22px;background:white;border-radius:50%;position:absolute;top:3px;right:3px"></div>
+            </div>
+          </div>
+          <div style="display:flex;gap:8px;align-items:center;justify-content:center">
+            <div style="background:rgba(139,92,246,0.15);padding:6px 14px;border-radius:8px;font-size:12px;color:#8b5cf6;cursor:pointer;border:1px solid rgba(139,92,246,0.3)">⚡ Compare RAG vs Non-RAG</div>
+          </div>
+          <div style="font-size:11px;color:#64748b;text-align:center;margin-top:8px">Click on any answer to see the difference</div>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>

@@ -18,7 +18,7 @@ export function RecentConversations({ conversations }: RecentConversationsProps)
         <Link
           key={conversation.id}
           href="/chat"
-          className="block rounded-xl border border-[var(--border)] bg-[var(--bg-card)] px-4 py-4 transition hover:border-[var(--accent-glow)] hover:shadow-[var(--shadow-sm)]"
+          className="glow-card block rounded-xl border border-[var(--border)] bg-[var(--bg-card)] px-4 py-4 transition hover:border-[var(--accent)] hover:shadow-[0_0_20px_rgba(0,212,255,0.1)]"
         >
           <p className="text-sm font-medium text-[var(--fg)]">{conversation.title}</p>
           <p className="mt-2 text-xs text-[var(--fg-muted)]">

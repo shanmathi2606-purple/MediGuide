@@ -1,20 +1,55 @@
 'use client';
 
-import { useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import type { Citation } from '@/types';
+import { gsap } from '@/lib/gsap-init';
 import { ComparisonTable } from './comparison-table';
 import { SourceSelector } from './source-selector';
 import { TopicSelector } from './topic-selector';
 
-export function CompareContainer() {
-  const [sourceA, setSourceA] = useState('NCCN Guidelines');
-  const [sourceB, setSourceB] = useState('ESMO Guidelines');
-  const [topic, setTopic] = useState('staging');
+interface CompareContainerProps {
+  initialParams?: Record<string, string | string[] | undefined>;
+}
+
+function getParamValue(value: string | string[] | undefined) {
+  return Array.isArray(value) ? value[0] : value;
+}
+
+export function CompareContainer({ initialParams }: CompareContainerProps) {
+  const topicParam = getParamValue(initialParams?.topic);
+  const sourceAParam = getParamValue(initialParams?.sourceA);
+  const sourceBParam = getParamValue(initialParams?.sourceB);
+
+  const [sourceA, setSourceA] = useState(sourceAParam ?? 'NCCN Guidelines');
+  const [sourceB, setSourceB] = useState(sourceBParam ?? 'ESMO Guidelines');
+  const [topic, setTopic] = useState(topicParam ?? 'staging');
   const [comparison, setComparison] = useState('');
   const [citationsA, setCitationsA] = useState<Citation[]>([]);
   const [citationsB, setCitationsB] = useState<Citation[]>([]);
   const [isLoading, setIsLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const controlsRef = useRef<HTMLDivElement>(null);
+
+  useEffect(() => {
+    if (!controlsRef.current) return;
+
+    const ctx = gsap.context(() => {
+      gsap.fromTo(
+        controlsRef.current,
+        { opacity: 0, y: 30 },
+        { opacity: 1, y: 0, duration: 0.7, ease: 'power3.out' },
+      );
+    }, controlsRef);
+
+    return () => ctx.revert();
+  }, []);
+
+  useEffect(() => {
+    if (!topicParam) return;
+    void generate();
+    // Intentionally keyed only to search param values so deep links can auto-run once populated.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [topicParam, sourceA, sourceB, topic]);
 
   async function generate() {
     setIsLoading(true);
@@ -56,7 +91,10 @@ export function CompareContainer() {
         </p>
       </div>
 
-      <div className="grid gap-4 rounded-2xl border border-[var(--border)] bg-[var(--bg-card)] p-5 shadow-[var(--shadow-sm)] lg:grid-cols-[1fr_1fr_0.9fr_auto] lg:items-end">
+      <div
+        ref={controlsRef}
+        className="grid gap-4 rounded-2xl border border-[var(--border)] bg-[var(--bg-card)] p-5 shadow-[var(--shadow-glow)] lg:grid-cols-[1fr_1fr_0.9fr_auto] lg:items-end"
+      >
         <SourceSelector label="Source A" value={sourceA} exclude={sourceB} onChange={setSourceA} />
         <SourceSelector label="Source B" value={sourceB} exclude={sourceA} onChange={setSourceB} />
         <TopicSelector value={topic} onChange={setTopic} />
@@ -64,20 +102,28 @@ export function CompareContainer() {
           type="button"
           onClick={() => void generate()}
           disabled={isLoading}
-          className="h-12 rounded-xl bg-[var(--accent)] px-5 text-sm font-semibold text-white hover:bg-[var(--accent-hover)] disabled:cursor-not-allowed disabled:opacity-50"
+          className="h-12 rounded-xl bg-[var(--accent)] px-5 text-sm font-semibold text-[var(--accent-text)] hover:bg-[var(--accent-hover)] disabled:cursor-not-allowed disabled:opacity-50 transition"
         >
           {isLoading ? 'Comparing...' : 'Compare'}
         </button>
       </div>
 
       {error ? (
-        <div className="mt-4 rounded-2xl border border-rose-200 bg-rose-50 px-4 py-3 text-sm text-rose-700 dark:border-rose-900/60 dark:bg-rose-950/40 dark:text-rose-200">
+        <div className="mt-4 rounded-2xl border border-red-500/40 bg-red-950/30 px-4 py-3 text-sm text-red-300 shadow-[0_0_15px_rgba(239,68,68,0.15)]">
           {error}
         </div>
       ) : null}
 
       <div className="mt-6">
-        <ComparisonTable content={comparison} citationsA={citationsA} citationsB={citationsB} isLoading={isLoading} />
+        <ComparisonTable
+          content={comparison}
+          citationsA={citationsA}
+          citationsB={citationsB}
+          isLoading={isLoading}
+          sourceA={sourceA}
+          sourceB={sourceB}
+          topic={topic}
+        />
       </div>
     </div>
   );

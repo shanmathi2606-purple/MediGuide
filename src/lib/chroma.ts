@@ -5,17 +5,13 @@ import { chromaError } from './errors';
 
 const COLLECTION_NAME = 'gastric_cancer_guidelines';
 
+let _client: ChromaClient | null = null;
+
 function getClient(): ChromaClient {
+  if (_client) return _client;
   const chromaUrl = process.env.CHROMA_URL || 'http://localhost:8000';
-  try {
-    const url = new URL(chromaUrl);
-    const ssl = url.protocol === 'https:';
-    const host = url.hostname;
-    const port = url.port ? Number(url.port) : ssl ? 443 : 8000;
-    return new ChromaClient({ host, port, ssl });
-  } catch {
-    return new ChromaClient({ host: 'localhost', port: 8000, ssl: false });
-  }
+  _client = new ChromaClient({ path: chromaUrl });
+  return _client;
 }
 
 export async function healthCheck(): Promise<boolean> {
@@ -33,9 +29,7 @@ export async function getOrCreateCollection(): Promise<Collection> {
   try {
     return await client.getOrCreateCollection({
       name: COLLECTION_NAME,
-      configuration: {
-        hnsw: { space: 'cosine' },
-      },
+      metadata: { 'hnsw:space': 'cosine' },
     });
   } catch {
     throw chromaError();

@@ -1,0 +1,110 @@
+<h2>Feature Cards — Replace generic filler with contextual previews</h2>
+<p class="subtitle">Each card gets a unique mini-illustration that actually represents the feature</p>
+
+<div class="cards" style="display:grid;grid-template-columns:1fr 1fr;gap:16px">
+
+  <div class="card" data-choice="proposed" onclick="toggleSelect(this)" style="background:#0f1629;border:1px solid rgba(0,212,255,0.1);border-radius:24px;padding:24px;cursor:pointer">
+    <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:16px">
+      <span style="background:rgba(0,212,255,0.08);border:1px solid rgba(0,212,255,0.15);padding:3px 10px;border-radius:99px;font-size:10px;letter-spacing:0.2em;text-transform:uppercase;color:#64748b">Ask</span>
+      <span style="color:#64748b;font-size:13px">01</span>
+    </div>
+    <h3 style="font-size:22px;font-weight:700;color:#e2e8f0;margin-bottom:8px">Chat With Citations</h3>
+    <p style="font-size:13px;color:#64748b;line-height:1.6;margin-bottom:20px">Question gastric cancer guidance in natural language...</p>
+
+    <!-- UNIQUE: Mini chat preview -->
+    <div style="background:rgba(6,10,20,0.7);border-radius:16px;border:1px solid rgba(0,212,255,0.06);padding:14px;font-size:11px">
+      <div style="display:flex;gap:8px;margin-bottom:10px">
+        <div style="width:22px;height:22px;border-radius:50%;background:rgba(0,212,255,0.15);flex-shrink:0;display:flex;align-items:center;justify-content:center;font-size:8px;color:#00d4ff">AI</div>
+        <div style="background:rgba(0,212,255,0.06);border-radius:12px;padding:8px 12px;color:#94a3b8;line-height:1.5">
+          The FLOT regimen is recommended as perioperative chemotherapy... <span style="background:rgba(0,212,255,0.15);padding:1px 5px;border-radius:3px;color:#00d4ff;font-size:9px">[1]</span> <span style="background:rgba(0,212,255,0.15);padding:1px 5px;border-radius:3px;color:#00d4ff;font-size:9px">[2]</span>
+        </div>
+      </div>
+      <div style="display:flex;gap:4px">
+        <span style="background:rgba(0,212,255,0.08);padding:2px 8px;border-radius:6px;color:#00d4ff;font-size:9px">NCCN v2.2024</span>
+        <span style="background:rgba(139,92,246,0.08);padding:2px 8px;border-radius:6px;color:#8b5cf6;font-size:9px">ESMO 2023</span>
+      </div>
+    </div>
+  </div>
+
+  <div class="card" style="background:#0f1629;border:1px solid rgba(0,212,255,0.1);border-radius:24px;padding:24px">
+    <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:16px">
+      <span style="background:rgba(0,212,255,0.08);border:1px solid rgba(0,212,255,0.15);padding:3px 10px;border-radius:99px;font-size:10px;letter-spacing:0.2em;text-transform:uppercase;color:#64748b">Compare</span>
+      <span style="color:#64748b;font-size:13px">02</span>
+    </div>
+    <h3 style="font-size:22px;font-weight:700;color:#e2e8f0;margin-bottom:8px">Compare Guideline Logic</h3>
+    <p style="font-size:13px;color:#64748b;line-height:1.6;margin-bottom:20px">Put NCCN, ESMO, and Japanese guidance beside each other...</p>
+
+    <!-- UNIQUE: Mini comparison table -->
+    <div style="background:rgba(6,10,20,0.7);border-radius:16px;border:1px solid rgba(0,212,255,0.06);padding:14px;font-size:10px">
+      <div style="display:grid;grid-template-columns:1fr 1fr 1fr;gap:6px;text-align:center;margin-bottom:8px">
+        <span style="color:#00d4ff;font-weight:600;font-size:9px">NCCN</span>
+        <span style="color:#8b5cf6;font-weight:600;font-size:9px">ESMO</span>
+        <span style="color:#f59e0b;font-weight:600;font-size:9px">JGCA</span>
+      </div>
+      <div style="display:grid;grid-template-columns:1fr 1fr 1fr;gap:6px;text-align:center">
+        <div style="background:rgba(0,212,255,0.06);padding:6px;border-radius:8px;color:#94a3b8;font-size:9px">D2 recommended</div>
+        <div style="background:rgba(139,92,246,0.06);padding:6px;border-radius:8px;color:#94a3b8;font-size:9px">D2 standard</div>
+        <div style="background:rgba(245,158,11,0.06);padding:6px;border-radius:8px;color:#94a3b8;font-size:9px">D2 mandatory</div>
+      </div>
+      <div style="display:flex;align-items:center;justify-content:center;gap:4px;margin-top:8px">
+        <div style="width:6px;height:6px;border-radius:50%;background:#10b981"></div>
+        <span style="color:#64748b;font-size:9px">Agreement with nuance</span>
+      </div>
+    </div>
+  </div>
+
+  <div class="card" style="background:#0f1629;border:1px solid rgba(0,212,255,0.1);border-radius:24px;padding:24px">
+    <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:16px">
+      <span style="background:rgba(0,212,255,0.08);border:1px solid rgba(0,212,255,0.15);padding:3px 10px;border-radius:99px;font-size:10px;letter-spacing:0.2em;text-transform:uppercase;color:#64748b">Map</span>
+      <span style="color:#64748b;font-size:13px">03</span>
+    </div>
+    <h3 style="font-size:22px;font-weight:700;color:#e2e8f0;margin-bottom:8px">Trace Treatment Pathways</h3>
+    <p style="font-size:13px;color:#64748b;line-height:1.6;margin-bottom:20px">Move through stage-based pathways...</p>
+
+    <!-- UNIQUE: Mini pathway flow -->
+    <div style="background:rgba(6,10,20,0.7);border-radius:16px;border:1px solid rgba(0,212,255,0.06);padding:14px">
+      <div style="display:flex;align-items:center;gap:4px;justify-content:center">
+        <div style="background:rgba(0,212,255,0.12);border:1px solid rgba(0,212,255,0.25);padding:5px 10px;border-radius:8px;color:#00d4ff;font-size:9px;font-weight:600">Dx</div>
+        <div style="width:16px;height:1px;background:rgba(0,212,255,0.3)"></div>
+        <div style="background:rgba(139,92,246,0.12);border:1px solid rgba(139,92,246,0.25);padding:5px 10px;border-radius:8px;color:#8b5cf6;font-size:9px;font-weight:600">Stage</div>
+        <div style="width:16px;height:1px;background:rgba(139,92,246,0.3)"></div>
+        <div style="display:flex;flex-direction:column;gap:3px">
+          <div style="background:rgba(16,185,129,0.12);border:1px solid rgba(16,185,129,0.25);padding:4px 8px;border-radius:6px;color:#10b981;font-size:8px">Surgery</div>
+          <div style="background:rgba(245,158,11,0.12);border:1px solid rgba(245,158,11,0.25);padding:4px 8px;border-radius:6px;color:#f59e0b;font-size:8px">Chemo</div>
+        </div>
+        <div style="width:16px;height:1px;background:rgba(16,185,129,0.3)"></div>
+        <div style="background:rgba(0,212,255,0.12);border:1px solid rgba(0,212,255,0.25);padding:5px 10px;border-radius:8px;color:#00d4ff;font-size:9px;font-weight:600">F/U</div>
+      </div>
+    </div>
+  </div>
+
+  <div class="card" style="background:#0f1629;border:1px solid rgba(0,212,255,0.1);border-radius:24px;padding:24px">
+    <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:16px">
+      <span style="background:rgba(0,212,255,0.08);border:1px solid rgba(0,212,255,0.15);padding:3px 10px;border-radius:99px;font-size:10px;letter-spacing:0.2em;text-transform:uppercase;color:#64748b">Review</span>
+      <span style="color:#64748b;font-size:13px">04</span>
+    </div>
+    <h3 style="font-size:22px;font-weight:700;color:#e2e8f0;margin-bottom:8px">Keep Local Insight</h3>
+    <p style="font-size:13px;color:#64748b;line-height:1.6;margin-bottom:20px">See what you asked, which topics surfaced...</p>
+
+    <!-- UNIQUE: Mini dashboard stats -->
+    <div style="background:rgba(6,10,20,0.7);border-radius:16px;border:1px solid rgba(0,212,255,0.06);padding:14px">
+      <div style="display:grid;grid-template-columns:1fr 1fr 1fr;gap:8px;text-align:center">
+        <div>
+          <div style="font-size:18px;font-weight:800;color:#00d4ff">47</div>
+          <div style="font-size:8px;color:#64748b;text-transform:uppercase;letter-spacing:0.1em">Questions</div>
+        </div>
+        <div>
+          <div style="font-size:18px;font-weight:800;color:#8b5cf6">12</div>
+          <div style="font-size:8px;color:#64748b;text-transform:uppercase;letter-spacing:0.1em">Topics</div>
+        </div>
+        <div>
+          <div style="font-size:18px;font-weight:800;color:#f59e0b">89</div>
+          <div style="font-size:8px;color:#64748b;text-transform:uppercase;letter-spacing:0.1em">Citations</div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+</div>
+
+<p class="subtitle" style="margin-top:20px">Each card now shows a contextual mini-preview of its actual feature instead of generic filler bars</p>

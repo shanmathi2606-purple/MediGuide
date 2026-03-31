@@ -11,6 +11,7 @@ export function getPreferences(): UserPreferences {
 }
 
 export function savePreferences(prefs: Partial<UserPreferences>): void {
+  if (typeof window === 'undefined') return;
   const current = getPreferences();
   localStorage.setItem(PREFS_KEY, JSON.stringify({ ...current, ...prefs }));
 }

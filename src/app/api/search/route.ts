@@ -10,5 +10,8 @@ export async function POST(request: NextRequest) {
     const filters = source ? { source } : undefined;
     const results = await queryDocuments(embedding, topK, filters);
     return Response.json({ results });
-  } catch { return Response.json({ error: 'Search failed' }, { status: 500 }); }
+  } catch (err) {
+    console.error('Search request failed:', err);
+    return Response.json({ error: err instanceof Error ? err.message : 'Search failed' }, { status: 500 });
+  }
 }

@@ -9,7 +9,10 @@
     "lint": "eslint",
     "test": "vitest",
     "test:run": "vitest run",
-    "ingest": "npx tsx scripts/ingest.ts"
+    "ingest": "npx tsx scripts/ingest.ts",
+    "seed": "npx tsx --env-file=.env.local scripts/seed.ts",
+    "chromadb": "docker compose up chromadb",
+    "go": "concurrently -n chroma,next -c cyan,magenta \"npm run chromadb\" \"npm run dev\""
   },
   "dependencies": {
     "@google/generative-ai": "^0.24.1",
@@ -17,6 +20,7 @@
     "@xyflow/react": "^12.10.1",
     "chromadb": "^3.4.0",
     "framer-motion": "^12.38.0",
+    "gsap": "^3.14.2",
     "idb": "^8.0.3",
     "next": "16.2.0",
     "react": "19.2.4",
@@ -34,6 +38,7 @@
     "@types/react": "^19",
     "@types/react-dom": "^19",
     "@vitejs/plugin-react": "^6.0.1",
+    "concurrently": "^9.2.1",
     "eslint": "^9",
     "eslint-config-next": "16.2.0",
     "jsdom": "^29.0.1",
