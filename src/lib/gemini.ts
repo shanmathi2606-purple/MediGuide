@@ -59,6 +59,30 @@ function getOpenRouterApiKey(): string {
 const OPENROUTER_BASE = 'https://openrouter.ai/api/v1';
 const CHAT_MODEL = process.env.OPENROUTER_CHAT_MODEL?.trim() || 'arcee-ai/trinity-large-preview:free';
 
+function providerBlocksSystemInstruction(errorText: string): boolean {
+  return errorText.includes('Developer instruction is not enabled');
+}
+
+function collapseSystemToUser(messages: { role: string; content: string }[]): { role: string; content: string }[] {
+  const systemMessages = messages.filter((m) => m.role === 'system');
+  if (systemMessages.length === 0) return messages;
+
+  const systemText = systemMessages.map((m) => m.content).join('\n\n');
+  const withoutSystem = messages.filter((m) => m.role !== 'system');
+  const firstUserIndex = withoutSystem.findIndex((m) => m.role === 'user');
+
+  if (firstUserIndex === -1) {
+    return [{ role: 'user', content: `Instruction:\n${systemText}` }, ...withoutSystem];
+  }
+
+  const merged = [...withoutSystem];
+  merged[firstUserIndex] = {
+    ...merged[firstUserIndex],
+    content: `Instruction:\n${systemText}\n\nUser request:\n${merged[firstUserIndex].content}`,
+  };
+  return merged;
+}
+
 async function openRouterChat(
   messages: { role: string; content: string }[],
   stream: false,
@@ -74,20 +98,37 @@ async function openRouterChat(
   stream: boolean,
   model?: string,
 ): Promise<string | ReadableStream<Uint8Array>> {
-  const res = await fetch(`${OPENROUTER_BASE}/chat/completions`, {
+  const headers = {
+    'Authorization': `Bearer ${getOpenRouterApiKey()}`,
+    'Content-Type': 'application/json',
+    'HTTP-Referer': 'http://localhost:3000',
+    'X-Title': 'GastroGuide AI',
+  };
+  const selectedModel = model || CHAT_MODEL;
+  let payloadMessages = messages;
+
+  let res = await fetch(`${OPENROUTER_BASE}/chat/completions`, {
     method: 'POST',
-    headers: {
-      'Authorization': `Bearer ${getOpenRouterApiKey()}`,
-      'Content-Type': 'application/json',
-      'HTTP-Referer': 'http://localhost:3000',
-      'X-Title': 'GastroGuide AI',
-    },
-    body: JSON.stringify({ model: model || CHAT_MODEL, messages, stream }),
+    headers,
+    body: JSON.stringify({ model: selectedModel, messages: payloadMessages, stream }),
   });
 
   if (!res.ok) {
-    const err = await res.text();
-    throw new Error(`OpenRouter API error (${res.status}): ${err}`);
+    let err = await res.text();
+    if (providerBlocksSystemInstruction(err) && payloadMessages.some((m) => m.role === 'system')) {
+      payloadMessages = collapseSystemToUser(payloadMessages);
+      res = await fetch(`${OPENROUTER_BASE}/chat/completions`, {
+        method: 'POST',
+        headers,
+        body: JSON.stringify({ model: selectedModel, messages: payloadMessages, stream }),
+      });
+      if (!res.ok) {
+        err = await res.text();
+      }
+    }
+    if (!res.ok) {
+      throw new Error(`OpenRouter API error (${res.status}): ${err}`);
+    }
   }
 
   if (stream) {
