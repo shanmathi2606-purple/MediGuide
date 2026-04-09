@@ -89,8 +89,6 @@ export function ChatContainer() {
   const [selectedModel, setSelectedModel] = useState('');
   const [uploadOpen, setUploadOpen] = useState(false);
   const [nonRagContent, setNonRagContent] = useState('');
-  const [ragAbort, setRagAbort] = useState<AbortController | null>(null);
-  const [nonRagAbort, setNonRagAbort] = useState<AbortController | null>(null);
   const [streamingMsgId, setStreamingMsgId] = useState<string | null>(null);
   const messagesEndRef = useRef<HTMLDivElement>(null);
   const emptyRef = useRef<HTMLDivElement>(null);
@@ -259,8 +257,6 @@ export function ChatContainer() {
 
     const abortRag = new AbortController();
     const abortNonRag = new AbortController();
-    setRagAbort(abortRag);
-    setNonRagAbort(abortNonRag);
 
     let fullContent = '';
     let fullNonRag = '';
@@ -334,6 +330,7 @@ export function ChatContainer() {
       // Save conversation
       const finalMsg: Message = { ...asstMsg, content: fullContent, nonRagContent: ragEnabled ? fullNonRag : undefined, citations, actions };
       const allMsgs = [...prev, userMsg, finalMsg];
+      setMessages(allMsgs);
       const existing = conversations.find((c) => c.id === conversationId);
       await saveConversation({
         id: conversationId,
@@ -347,17 +344,16 @@ export function ChatContainer() {
     } catch (err) {
       if ((err as Error).name === 'AbortError') return;
       console.error('Chat failed:', err);
+      const message = err instanceof Error ? err.message : 'Something went wrong. Please try again.';
       setMessages((cur) =>
         cur.map((m) =>
           m.id === asstId
-            ? { ...m, content: fullContent || 'Something went wrong. Please try again.' }
+            ? { ...m, content: fullContent || message }
             : m,
         ),
       );
     } finally {
       setIsStreaming(false);
-      setRagAbort(null);
-      setNonRagAbort(null);
       setStreamingMsgId(null);
     }
   }
@@ -368,7 +364,7 @@ export function ChatContainer() {
     : messages;
 
   return (
-    <div className="fixed inset-0 z-40 flex" style={{ background: 'var(--bg)', top: '64px' }}>
+    <div className="fixed inset-0 z-40 flex overflow-hidden" style={{ background: 'var(--bg)', top: '64px' }}>
       {/* ── Ambient particles background ── */}
       <div
         ref={particlesRef}
@@ -386,10 +382,10 @@ export function ChatContainer() {
 
       {/* ── Sidebar ── */}
       <aside
-        className={`fixed inset-y-0 left-0 z-50 w-72 transform transition-transform duration-300 ease-out lg:relative lg:z-auto lg:translate-x-0 ${
+        className={`fixed inset-y-0 left-0 top-16 z-50 w-72 transform transition-transform duration-300 ease-out lg:relative lg:inset-y-auto lg:left-auto lg:top-0 lg:z-auto lg:translate-x-0 ${
           sidebarOpen ? 'translate-x-0' : '-translate-x-full'
         }`}
-        style={{ background: 'var(--bg-secondary)', borderRight: '1px solid var(--border)', top: '64px' }}
+        style={{ background: 'var(--bg-secondary)', borderRight: '1px solid var(--border)' }}
       >
         <ConversationSidebar
           activeId={conversationId}
@@ -405,8 +401,8 @@ export function ChatContainer() {
       <div className="flex flex-1 flex-col min-w-0 relative z-10">
         {/* Top bar */}
         <header
-          className="flex items-center justify-between gap-4 px-4 py-3 shrink-0 backdrop-blur-sm"
-          style={{ borderBottom: '1px solid var(--border)', background: 'rgba(12,18,32,0.8)' }}
+          className="flex flex-wrap items-center justify-between gap-3 px-4 py-3 shrink-0 backdrop-blur-sm"
+          style={{ borderBottom: '1px solid var(--border)', background: 'var(--header-overlay)' }}
         >
           <div className="flex items-center gap-3">
             <button
@@ -426,7 +422,7 @@ export function ChatContainer() {
             </div>
           </div>
 
-          <div className="flex items-center gap-2">
+          <div className="flex flex-wrap items-center justify-end gap-2 min-w-0">
             {isStreaming && (
               <div className="flex items-center gap-1.5 text-[10px] text-[var(--accent)] mr-2">
                 <div className="w-1.5 h-1.5 rounded-full bg-[var(--accent)] animate-pulse" />
@@ -438,7 +434,7 @@ export function ChatContainer() {
             <button
               type="button"
               onClick={handleRagToggle}
-              className="flex items-center gap-2 rounded-lg border border-[var(--border)] px-3 py-1.5 text-xs font-medium transition"
+              className="flex items-center gap-2 rounded-lg border border-[var(--border)] px-3 py-1.5 text-xs font-medium transition hover:border-[var(--accent)]/40"
             >
               <span className={ragEnabled ? 'text-[var(--accent)]' : 'text-[var(--fg-muted)]'}>RAG</span>
               <div className={`relative w-8 h-4 rounded-full transition-colors ${ragEnabled ? 'bg-[var(--accent)]' : 'bg-[var(--bg-secondary)]'}`}>
@@ -476,13 +472,16 @@ export function ChatContainer() {
 
         {/* Capacity warning */}
         {capacityWarning && (
-          <div className="mx-4 mt-3 rounded-lg border border-amber-500/30 px-3 py-2 text-xs text-amber-300" style={{ background: 'rgba(217,119,6,0.06)' }}>
+          <div
+            className="mx-4 mt-3 rounded-lg border px-3 py-2 text-xs text-[var(--fg-secondary)]"
+            style={{ background: 'var(--amber-soft)', borderColor: 'color-mix(in srgb, var(--amber) 44%, var(--border))' }}
+          >
             {capacityWarning}
           </div>
         )}
 
         {/* ── Messages area ── */}
-        <div className="flex-1 overflow-y-auto">
+        <div className="flex-1 overflow-y-auto overflow-x-hidden no-scrollbar">
           {messages.length === 0 ? (
             <div ref={emptyRef} className="flex flex-col items-center justify-center h-full px-4 py-16">
               {/* Animated logo */}
@@ -526,19 +525,40 @@ export function ChatContainer() {
 
               {/* Feature badges */}
               <div className="flex flex-wrap justify-center gap-2 mb-8">
-                <span className="inline-flex items-center gap-1 rounded-full px-2.5 py-1 text-[10px] font-medium text-[var(--accent)] border border-[var(--accent)]/20" style={{ background: 'rgba(0,212,255,0.04)' }}>
+                <span
+                  className="inline-flex items-center gap-1 rounded-full px-2.5 py-1 text-[10px] font-semibold border"
+                  style={{
+                    color: 'color-mix(in srgb, var(--accent) 80%, var(--fg) 20%)',
+                    borderColor: 'color-mix(in srgb, var(--accent) 36%, var(--border))',
+                    background: 'color-mix(in srgb, var(--accent-soft) 70%, var(--bg-card))',
+                  }}
+                >
                   <svg className="w-3 h-3" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2}>
                     <path strokeLinecap="round" strokeLinejoin="round" d="M9 12h6m-6 4h6m2 5H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z" />
                   </svg>
                   NCCN / ESMO / JGCA
                 </span>
-                <span className="inline-flex items-center gap-1 rounded-full px-2.5 py-1 text-[10px] font-medium text-[var(--accent2)] border border-[var(--accent2)]/20" style={{ background: 'rgba(139,92,246,0.04)' }}>
+                <span
+                  className="inline-flex items-center gap-1 rounded-full px-2.5 py-1 text-[10px] font-semibold border"
+                  style={{
+                    color: 'color-mix(in srgb, var(--accent2) 82%, var(--fg) 18%)',
+                    borderColor: 'color-mix(in srgb, var(--accent2) 38%, var(--border))',
+                    background: 'color-mix(in srgb, var(--accent2-soft) 72%, var(--bg-card))',
+                  }}
+                >
                   <svg className="w-3 h-3" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2}>
                     <path strokeLinecap="round" strokeLinejoin="round" d="M21 12a9 9 0 01-9 9m9-9a9 9 0 00-9-9m9 9H3m9 9a9 9 0 01-9-9m9 9c1.657 0 3-4.03 3-9s-1.343-9-3-9m0 18c-1.657 0-3-4.03-3-9s1.343-9 3-9m-9 9a9 9 0 019-9" />
                   </svg>
                   Web Search
                 </span>
-                <span className="inline-flex items-center gap-1 rounded-full px-2.5 py-1 text-[10px] font-medium text-amber-400 border border-amber-400/20" style={{ background: 'rgba(245,158,11,0.04)' }}>
+                <span
+                  className="inline-flex items-center gap-1 rounded-full px-2.5 py-1 text-[10px] font-semibold border"
+                  style={{
+                    color: 'color-mix(in srgb, var(--amber) 84%, var(--fg) 16%)',
+                    borderColor: 'color-mix(in srgb, var(--amber) 36%, var(--border))',
+                    background: 'color-mix(in srgb, var(--amber-soft) 72%, var(--bg-card))',
+                  }}
+                >
                   <svg className="w-3 h-3" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2}>
                     <path strokeLinecap="round" strokeLinejoin="round" d="M9 12l2 2 4-4m5.618-4.016A11.955 11.955 0 0112 2.944a11.955 11.955 0 01-8.618 3.04A12.02 12.02 0 003 9c0 5.591 3.824 10.29 9 11.622 5.176-1.332 9-6.03 9-11.622 0-1.042-.133-2.052-.382-3.016z" />
                   </svg>
@@ -550,27 +570,42 @@ export function ChatContainer() {
             </div>
           ) : (
             <div className="mx-auto max-w-3xl px-4 py-6 space-y-1">
-              {displayMessages.map((message) => (
-                message.role === 'assistant' && ragEnabled && (
-                  (message.id === streamingMsgId && nonRagContent) || message.nonRagContent
-                ) ? (
-                  <SplitResponse
-                    key={message.id}
-                    ragContent={message.content}
-                    nonRagContent={message.id === streamingMsgId ? nonRagContent : (message.nonRagContent || '')}
-                    ragCitations={message.citations || []}
-                    isStreaming={message.id === streamingMsgId && isStreaming}
-                    onCitationClick={setSelectedCitation}
-                  />
-                ) : (
+              {displayMessages.map((message) => {
+                const streamedNonRag = message.id === streamingMsgId ? nonRagContent : (message.nonRagContent || '');
+                const showSplit = message.role === 'assistant' && ragEnabled && !!streamedNonRag;
+
+                if (showSplit) {
+                  return (
+                    <SplitResponse
+                      key={message.id}
+                      ragContent={message.content}
+                      nonRagContent={streamedNonRag}
+                      ragCitations={message.citations || []}
+                      isStreaming={message.id === streamingMsgId && isStreaming}
+                      onCitationClick={setSelectedCitation}
+                    />
+                  );
+                }
+
+                const messageForView: Message =
+                  message.role === 'assistant' && !ragEnabled && !!message.nonRagContent
+                    ? {
+                        ...message,
+                        content: message.nonRagContent,
+                        citations: undefined,
+                        actions: undefined,
+                      }
+                    : message;
+
+                return (
                   <MessageBubble
                     key={message.id}
-                    message={message}
+                    message={messageForView}
                     onCitationClick={setSelectedCitation}
                     onActionClick={(action) => router.push(action.href)}
                   />
-                )
-              ))}
+                );
+              })}
               {isStreaming && <TypingIndicator />}
               <div ref={messagesEndRef} />
             </div>

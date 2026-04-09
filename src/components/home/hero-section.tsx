@@ -141,7 +141,8 @@ export function HeroSection() {
             {METRICS.map((metric) => (
               <div
                 key={metric.label}
-                className="rounded-[1.6rem] border border-[var(--line-soft)] bg-[rgba(15,22,41,0.64)] p-5 shadow-[0_16px_40px_rgba(0,0,0,0.2)] backdrop-blur-xl"
+                className="rounded-[1.6rem] border border-[var(--line-soft)] p-5 shadow-[var(--shadow-md)] backdrop-blur-xl"
+                style={{ background: 'var(--panel-strong)' }}
               >
                 <div className="text-3xl font-semibold tracking-[-0.04em] text-[var(--fg)]">
                   {metric.value}
@@ -153,19 +154,19 @@ export function HeroSection() {
         </div>
 
         <div className="hero-lab-shell relative mx-auto w-full max-w-[40rem] perspective-[1800px]">
-          <div className="relative overflow-hidden rounded-[2.25rem] border border-[var(--line-strong)] bg-[linear-gradient(180deg,rgba(15,22,41,0.88),rgba(12,18,32,0.78))] p-5 shadow-[0_35px_110px_rgba(0,0,0,0.32)] backdrop-blur-2xl">
+          <div className="relative overflow-hidden rounded-[2.25rem] border border-[var(--line-strong)] p-5 shadow-[var(--shadow-lg)] backdrop-blur-2xl" style={{ background: 'var(--panel-strong)' }}>
             <div className="absolute inset-x-10 top-0 h-px bg-gradient-to-r from-transparent via-[var(--accent)]/55 to-transparent" />
             <div className="grid gap-5 lg:grid-cols-[1.1fr_0.9fr]">
-              <div className="rounded-[1.75rem] border border-[var(--line-strong)] bg-[linear-gradient(180deg,rgba(15,22,41,0.92),rgba(19,27,51,0.85))] p-5">
+              <div className="rounded-[1.75rem] border border-[var(--line-strong)] p-5" style={{ background: 'var(--panel-contrast)' }}>
                 <div className="flex items-center justify-between text-[10px] font-semibold uppercase tracking-[0.28em] text-[var(--fg-muted)]">
                   <span>Clinical Intelligence Core</span>
                   <span>Live</span>
                 </div>
 
-                <div className="relative mt-5 aspect-square overflow-hidden rounded-[1.75rem] border border-[var(--line-soft)] bg-[radial-gradient(circle_at_top,rgba(28,39,66,0.95),rgba(12,18,32,0.94)_46%,rgba(6,10,20,0.98))]">
+                <div className="relative mt-5 aspect-square overflow-hidden rounded-[1.75rem] border border-[var(--line-soft)]" style={{ background: 'color-mix(in srgb, var(--panel-contrast) 86%, var(--bg) 14%)' }}>
                   <div className="orbital-ring-a absolute inset-[11%] rounded-full border border-[var(--line-strong)]" />
                   <div className="orbital-ring-b absolute inset-[20%] rounded-full border border-[rgba(143,160,174,0.4)]" />
-                  <div className="absolute inset-[28%] rounded-full border border-[var(--line-strong)] bg-[rgba(15,22,41,0.5)] shadow-[inset_0_0_30px_rgba(0,212,255,0.08)]" />
+                  <div className="absolute inset-[28%] rounded-full border border-[var(--line-strong)] shadow-[inset_0_0_30px_rgba(0,212,255,0.08)]" style={{ background: 'color-mix(in srgb, var(--panel-strong) 70%, transparent)' }} />
 
                   <div className="absolute inset-x-[28%] top-[18%] h-[64%]">
                     <div className="dna-rail dna-rail-left" />
@@ -173,13 +174,13 @@ export function HeroSection() {
                     <div className="dna-rungs" />
                   </div>
 
-                  <div className="absolute left-[16%] top-[22%] rounded-full border border-[var(--line-strong)] bg-[rgba(15,22,41,0.88)] px-3 py-2 text-[11px] font-medium text-[var(--fg-secondary)] shadow-[0_15px_30px_rgba(0,0,0,0.2)]">
+                  <div className="absolute left-[16%] top-[22%] rounded-full border border-[var(--line-strong)] px-3 py-2 text-[11px] font-medium text-[var(--fg-secondary)] shadow-[var(--shadow-sm)]" style={{ background: 'var(--panel-strong)' }}>
                     staging logic
                   </div>
-                  <div className="absolute right-[14%] top-[36%] rounded-full border border-[var(--line-strong)] bg-[rgba(15,22,41,0.88)] px-3 py-2 text-[11px] font-medium text-[var(--fg-secondary)] shadow-[0_15px_30px_rgba(0,0,0,0.2)]">
+                  <div className="absolute right-[14%] top-[36%] rounded-full border border-[var(--line-strong)] px-3 py-2 text-[11px] font-medium text-[var(--fg-secondary)] shadow-[var(--shadow-sm)]" style={{ background: 'var(--panel-strong)' }}>
                     source agreement
                   </div>
-                  <div className="absolute bottom-[18%] left-[24%] rounded-full border border-[var(--line-strong)] bg-[rgba(15,22,41,0.88)] px-3 py-2 text-[11px] font-medium text-[var(--fg-secondary)] shadow-[0_15px_30px_rgba(0,0,0,0.2)]">
+                  <div className="absolute bottom-[18%] left-[24%] rounded-full border border-[var(--line-strong)] px-3 py-2 text-[11px] font-medium text-[var(--fg-secondary)] shadow-[var(--shadow-sm)]" style={{ background: 'var(--panel-strong)' }}>
                     evidence trace
                   </div>
 
@@ -190,24 +191,33 @@ export function HeroSection() {
               </div>
 
               <div className="flex flex-col gap-4">
-                <div className="hero-float-card rounded-[1.6rem] border border-[var(--line-strong)] bg-[rgba(15,22,41,0.82)] p-4 shadow-[0_20px_50px_rgba(0,0,0,0.24)] backdrop-blur-xl">
+                <div className="hero-float-card rounded-[1.6rem] border border-[var(--line-strong)] p-4 shadow-[var(--shadow-md)] backdrop-blur-xl" style={{ background: 'var(--panel-strong)' }}>
                   <div className="text-[10px] font-semibold uppercase tracking-[0.28em] text-[var(--fg-muted)]">
                     Response Stack
                   </div>
                   <div className="mt-4 grid gap-3">
-                    <div className="rounded-[1.2rem] border border-[var(--line-soft)] bg-[var(--bg-card)] p-3">
+                    <div
+                      className="rounded-[1.2rem] border border-[var(--line-soft)] p-3"
+                      style={{ background: 'color-mix(in srgb, var(--bg-card) 94%, var(--accent) 6%)' }}
+                    >
                       <div className="text-xs font-medium text-[var(--fg-secondary)]">Retrieval</div>
                       <div className="mt-2 h-1.5 rounded-full bg-[var(--line-soft)]">
                         <div className="h-full w-[78%] rounded-full bg-[var(--accent)]" />
                       </div>
                     </div>
-                    <div className="rounded-[1.2rem] border border-[var(--line-soft)] bg-[var(--panel)] p-3">
+                    <div
+                      className="rounded-[1.2rem] border border-[var(--line-soft)] p-3"
+                      style={{ background: 'color-mix(in srgb, var(--bg-card) 94%, var(--accent2) 6%)' }}
+                    >
                       <div className="text-xs font-medium text-[var(--fg-secondary)]">Reranking</div>
                       <div className="mt-2 h-1.5 rounded-full bg-[var(--line-soft)]">
                         <div className="h-full w-[63%] rounded-full bg-[var(--accent2)]" />
                       </div>
                     </div>
-                    <div className="rounded-[1.2rem] border border-[var(--line-soft)] bg-[var(--panel)] p-3">
+                    <div
+                      className="rounded-[1.2rem] border border-[var(--line-soft)] p-3"
+                      style={{ background: 'color-mix(in srgb, var(--bg-card) 94%, var(--amber) 6%)' }}
+                    >
                       <div className="text-xs font-medium text-[var(--fg-secondary)]">Citation assembly</div>
                       <div className="mt-2 h-1.5 rounded-full bg-[var(--line-soft)]">
                         <div className="h-full w-[86%] rounded-full bg-[var(--amber)]" />
@@ -216,7 +226,7 @@ export function HeroSection() {
                   </div>
                 </div>
 
-                <div className="hero-float-card rounded-[1.6rem] border border-[var(--line-strong)] bg-[rgba(15,22,41,0.82)] p-4 shadow-[0_20px_50px_rgba(0,0,0,0.24)] backdrop-blur-xl">
+                <div className="hero-float-card rounded-[1.6rem] border border-[var(--line-strong)] p-4 shadow-[var(--shadow-md)] backdrop-blur-xl" style={{ background: 'var(--panel-strong)' }}>
                   <div className="text-[10px] font-semibold uppercase tracking-[0.28em] text-[var(--fg-muted)]">
                     Citation Preview
                   </div>
@@ -236,7 +246,7 @@ export function HeroSection() {
                   </div>
                 </div>
 
-                <div className="hero-float-card rounded-[1.6rem] border border-[var(--line-strong)] bg-[linear-gradient(135deg,rgba(15,22,41,0.9),rgba(19,27,51,0.82))] p-4 shadow-[0_24px_55px_rgba(0,0,0,0.26)]">
+                <div className="hero-float-card rounded-[1.6rem] border border-[var(--line-strong)] p-4 shadow-[var(--shadow-md)]" style={{ background: 'var(--panel-contrast)' }}>
                   <div className="flex items-center justify-between">
                     <div>
                       <div className="text-[10px] font-semibold uppercase tracking-[0.28em] text-[var(--fg-muted)]">

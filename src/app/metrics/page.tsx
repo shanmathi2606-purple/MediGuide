@@ -1,16 +1,12 @@
 'use client';
 
-import { useState, useEffect } from 'react';
+import { useState } from 'react';
 import { MetricsContainer } from '@/components/metrics/metrics-container';
 import { getBenchmarkResults } from '@/lib/benchmark';
 import type { BenchmarkSummary } from '@/types';
 
 export default function MetricsPage() {
-  const [summary, setSummary] = useState<BenchmarkSummary | null>(null);
-
-  useEffect(() => {
-    setSummary(getBenchmarkResults());
-  }, []);
+  const [summary, setSummary] = useState<BenchmarkSummary | null>(() => getBenchmarkResults());
 
   return (
     <main className="min-h-screen pt-20 pb-12 px-6" style={{ background: 'var(--bg)' }}>

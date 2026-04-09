@@ -5,6 +5,7 @@ import ReactMarkdown from 'react-markdown';
 import remarkGfm from 'remark-gfm';
 import type { ChatAction, Citation, Message } from '@/types';
 import { gsap } from '@/lib/gsap-init';
+import { normalizeModelMarkdown, renderModelChildren } from '@/lib/markdown';
 
 interface MessageBubbleProps {
   message: Message;
@@ -37,13 +38,14 @@ export function MessageBubble({ message, onCitationClick, onActionClick }: Messa
       <div ref={ref} className="flex justify-end py-3 group">
         <div className="max-w-[85%] md:max-w-[70%]">
           <div
-            className="rounded-2xl rounded-br-md px-4 py-3 text-sm text-white leading-relaxed"
+            className="rounded-2xl rounded-br-md px-4 py-3 text-sm leading-relaxed"
             style={{
-              background: 'linear-gradient(135deg, #0891b2, #0d9488)',
+              background: 'linear-gradient(135deg, var(--accent), var(--accent-hover))',
+              color: 'var(--on-accent)',
               boxShadow: '0 2px 16px rgba(0,212,255,0.12)',
             }}
           >
-            {message.content}
+            <span className="text-wrap-anywhere">{message.content}</span>
           </div>
           {/* Timestamp */}
           <p className="text-right mt-1 text-[10px] text-[var(--fg-muted)] opacity-0 group-hover:opacity-100 transition-opacity">
@@ -63,7 +65,7 @@ export function MessageBubble({ message, onCitationClick, onActionClick }: Messa
       <div className="flex items-center gap-2 mb-2">
         <div
           className="w-6 h-6 rounded-md flex items-center justify-center text-[10px] font-bold shrink-0"
-          style={{ background: 'linear-gradient(135deg, var(--accent), var(--accent2))', color: '#060a14' }}
+          style={{ background: 'linear-gradient(135deg, var(--accent), var(--accent2))', color: 'var(--on-accent)' }}
         >
           G
         </div>
@@ -82,12 +84,22 @@ export function MessageBubble({ message, onCitationClick, onActionClick }: Messa
 
       {/* Content */}
       <div className="pl-8">
-        <div className="prose-custom max-w-none text-sm leading-7">
-          <ReactMarkdown remarkPlugins={[remarkGfm]}>{message.content}</ReactMarkdown>
+        <div className="prose-custom max-w-none text-sm leading-7 text-wrap-anywhere">
+          <ReactMarkdown
+            remarkPlugins={[remarkGfm]}
+            components={{
+              p: ({ children, ...props }) => <p {...props}>{renderModelChildren(children)}</p>,
+              li: ({ children, ...props }) => <li {...props}>{renderModelChildren(children)}</li>,
+              td: ({ children, ...props }) => <td {...props}>{renderModelChildren(children)}</td>,
+              th: ({ children, ...props }) => <th {...props}>{renderModelChildren(children)}</th>,
+            }}
+          >
+            {normalizeModelMarkdown(message.content)}
+          </ReactMarkdown>
         </div>
 
         {/* Action buttons */}
-        <div className="flex items-center gap-1 mt-3 opacity-0 group-hover:opacity-100 transition-opacity">
+        <div className="flex items-center gap-1 mt-3 opacity-100 sm:opacity-0 sm:group-hover:opacity-100 transition-opacity">
           <button
             type="button"
             onClick={() => void handleCopy()}
@@ -114,7 +126,7 @@ export function MessageBubble({ message, onCitationClick, onActionClick }: Messa
             onClick={() => setFeedback(feedback === 'up' ? null : 'up')}
             className={`rounded-lg p-1.5 transition ${
               feedback === 'up'
-                ? 'text-emerald-400 bg-emerald-400/10'
+                ? 'text-emerald-600 bg-emerald-500/15'
                 : 'text-[var(--fg-muted)] hover:bg-[var(--accent-soft)] hover:text-[var(--accent)]'
             }`}
           >
@@ -127,7 +139,7 @@ export function MessageBubble({ message, onCitationClick, onActionClick }: Messa
             onClick={() => setFeedback(feedback === 'down' ? null : 'down')}
             className={`rounded-lg p-1.5 transition ${
               feedback === 'down'
-                ? 'text-red-400 bg-red-400/10'
+                ? 'text-red-600 bg-red-500/15'
                 : 'text-[var(--fg-muted)] hover:bg-[var(--accent-soft)] hover:text-[var(--accent)]'
             }`}
           >

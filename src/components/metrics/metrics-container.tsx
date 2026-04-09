@@ -117,7 +117,7 @@ export function MetricsContainer({ summary, onSummaryChange }: MetricsContainerP
         ) : (
           <button
             onClick={handleRunBenchmark}
-            className="rounded-xl px-6 py-3 text-sm font-semibold text-white transition hover:scale-105 active:scale-95"
+            className="rounded-xl px-6 py-3 text-sm font-semibold text-[var(--on-accent)] transition hover:scale-105 active:scale-95"
             style={{ background: 'linear-gradient(135deg, var(--accent), var(--accent2))' }}
           >
             Run Benchmark ({SAMPLE_QUESTIONS.length} questions)
@@ -139,7 +139,7 @@ export function MetricsContainer({ summary, onSummaryChange }: MetricsContainerP
       />
 
       {/* Tabs */}
-      <div className="flex items-center gap-1 border-b border-[var(--border)]">
+      <div className="flex flex-wrap items-center gap-1 border-b border-[var(--border)]">
         {tabs.map((tab) => (
           <button
             key={tab.key}
@@ -161,7 +161,7 @@ export function MetricsContainer({ summary, onSummaryChange }: MetricsContainerP
         ))}
 
         {/* Meta info */}
-        <div className="ml-auto flex items-center gap-3 text-[10px] text-[var(--fg-muted)]">
+        <div className="ml-auto flex flex-wrap items-center gap-3 text-[10px] text-[var(--fg-muted)] py-2">
           <span>Model: {summary.model || 'Default'}</span>
           <span>Completed: {new Date(summary.completedAt).toLocaleDateString()}</span>
           <button
@@ -182,7 +182,7 @@ export function MetricsContainer({ summary, onSummaryChange }: MetricsContainerP
 
       {/* Running progress overlay */}
       {isRunning && progress && (
-        <div className="rounded-xl border border-[var(--accent)]/20 px-4 py-3 flex items-center gap-3" style={{ background: 'rgba(0,212,255,0.04)' }}>
+        <div className="rounded-xl border border-[var(--accent)]/20 px-4 py-3 flex flex-wrap items-center gap-3" style={{ background: 'rgba(0,212,255,0.04)' }}>
           <div className="w-1.5 h-1.5 rounded-full bg-[var(--accent)] animate-pulse" />
           <span className="text-xs text-[var(--accent)]">
             Running question {progress.current} / {progress.total}
@@ -204,10 +204,16 @@ export function MetricsContainer({ summary, onSummaryChange }: MetricsContainerP
       {activeTab === 'overview' && (
         <div className="space-y-6">
           <div className="grid gap-6 lg:grid-cols-2">
-            <AccuracyChart results={summary.results} />
-            <CitationChart coverage={summary.citationCoverage} />
+            <div className="min-w-0">
+              <AccuracyChart results={summary.results} />
+            </div>
+            <div className="min-w-0">
+              <CitationChart coverage={summary.citationCoverage} />
+            </div>
           </div>
-          <ResponseTimeChart results={summary.results} />
+          <div className="min-w-0">
+            <ResponseTimeChart results={summary.results} />
+          </div>
         </div>
       )}
 
@@ -234,7 +240,7 @@ export function MetricsContainer({ summary, onSummaryChange }: MetricsContainerP
               a.click();
               URL.revokeObjectURL(url);
             }}
-            className="rounded-xl px-6 py-3 text-sm font-semibold text-white transition hover:scale-105 active:scale-95"
+            className="rounded-xl px-6 py-3 text-sm font-semibold text-[var(--on-accent)] transition hover:scale-105 active:scale-95"
             style={{ background: 'linear-gradient(135deg, var(--accent), var(--accent2))' }}
           >
             Download JSON Report

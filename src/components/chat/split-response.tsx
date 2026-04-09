@@ -4,6 +4,7 @@ import { useState } from 'react';
 import ReactMarkdown from 'react-markdown';
 import remarkGfm from 'remark-gfm';
 import type { Citation } from '@/types';
+import { normalizeModelMarkdown, renderModelChildren } from '@/lib/markdown';
 
 interface SplitResponseProps {
   ragContent: string;
@@ -77,8 +78,18 @@ export function SplitResponse({
 
         {/* Content */}
         <div className="px-4 py-3">
-          <div className="prose-custom max-w-none text-sm leading-7">
-            <ReactMarkdown remarkPlugins={[remarkGfm]}>{ragContent}</ReactMarkdown>
+          <div className="prose-custom max-w-none text-sm leading-7 text-wrap-anywhere">
+            <ReactMarkdown
+              remarkPlugins={[remarkGfm]}
+              components={{
+                p: ({ children, ...props }) => <p {...props}>{renderModelChildren(children)}</p>,
+                li: ({ children, ...props }) => <li {...props}>{renderModelChildren(children)}</li>,
+                td: ({ children, ...props }) => <td {...props}>{renderModelChildren(children)}</td>,
+                th: ({ children, ...props }) => <th {...props}>{renderModelChildren(children)}</th>,
+              }}
+            >
+              {normalizeModelMarkdown(ragContent)}
+            </ReactMarkdown>
             {isStreaming && ragContent && <span className="typing-cursor" />}
           </div>
 
@@ -172,8 +183,18 @@ export function SplitResponse({
 
         {/* Content */}
         <div className="px-4 py-3">
-          <div className="prose-custom max-w-none text-sm leading-7">
-            <ReactMarkdown remarkPlugins={[remarkGfm]}>{nonRagContent}</ReactMarkdown>
+          <div className="prose-custom max-w-none text-sm leading-7 text-wrap-anywhere">
+            <ReactMarkdown
+              remarkPlugins={[remarkGfm]}
+              components={{
+                p: ({ children, ...props }) => <p {...props}>{renderModelChildren(children)}</p>,
+                li: ({ children, ...props }) => <li {...props}>{renderModelChildren(children)}</li>,
+                td: ({ children, ...props }) => <td {...props}>{renderModelChildren(children)}</td>,
+                th: ({ children, ...props }) => <th {...props}>{renderModelChildren(children)}</th>,
+              }}
+            >
+              {normalizeModelMarkdown(nonRagContent)}
+            </ReactMarkdown>
             {isStreaming && nonRagContent && <span className="typing-cursor" />}
           </div>
 

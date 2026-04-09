@@ -25,7 +25,7 @@ export function CitationPopover({ citation, onClose }: CitationPopoverProps) {
   }, [onClose]);
 
   return (
-    <div className="fixed inset-0 z-[60] flex justify-end" onClick={onClose}>
+    <div className="fixed inset-x-0 bottom-0 top-16 z-[60] flex justify-end" onClick={onClose}>
       {/* Backdrop */}
       <div className="absolute inset-0 bg-black/40 backdrop-blur-sm" />
 
@@ -72,7 +72,7 @@ export function CitationPopover({ citation, onClose }: CitationPopoverProps) {
               href={citation.section}
               target="_blank"
               rel="noopener noreferrer"
-              className="flex items-center gap-2 rounded-lg p-3 text-sm text-[var(--accent)] transition hover:bg-[var(--accent-soft)]"
+              className="flex items-center gap-2 rounded-lg p-3 text-sm text-[var(--accent)] transition hover:bg-[var(--accent-soft)] text-wrap-anywhere"
               style={{ background: 'var(--bg-card)', border: '1px solid var(--border)' }}
             >
               <svg className="w-4 h-4 shrink-0" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2}>
@@ -101,7 +101,7 @@ export function CitationPopover({ citation, onClose }: CitationPopoverProps) {
           <div>
             <p className="text-[10px] font-semibold uppercase tracking-[0.25em] text-[var(--fg-muted)] mb-2">Excerpt</p>
             <div
-              className="rounded-xl p-4 text-sm leading-7 text-[var(--fg-secondary)]"
+              className="rounded-xl p-4 text-sm leading-7 text-[var(--fg-secondary)] text-wrap-anywhere"
               style={{ background: 'var(--bg-card)', border: '1px solid var(--border)' }}
             >
               {citation.excerpt || 'No excerpt available.'}

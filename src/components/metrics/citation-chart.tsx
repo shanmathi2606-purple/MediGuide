@@ -1,5 +1,6 @@
 'use client';
 
+import { useEffect, useState } from 'react';
 import { PieChart, Pie, Cell, ResponsiveContainer, Tooltip } from 'recharts';
 
 interface CitationChartProps {
@@ -7,19 +8,30 @@ interface CitationChartProps {
 }
 
 export function CitationChart({ coverage }: CitationChartProps) {
+  const [ready, setReady] = useState(false);
+
+  useEffect(() => {
+    const raf = requestAnimationFrame(() => setReady(true));
+    return () => cancelAnimationFrame(raf);
+  }, []);
+
   const data = [
     { name: 'With Citations', value: coverage },
     { name: 'Without Citations', value: 100 - coverage },
   ];
 
-  const COLORS = ['#00d4ff', 'rgba(255,255,255,0.08)'];
+  const COLORS = ['var(--accent)', 'var(--line-soft)'];
+
+  if (!ready) {
+    return <div className="rounded-2xl border border-[var(--border)] p-5 h-[390px]" style={{ background: 'var(--bg-card)' }} />;
+  }
 
   return (
-    <div className="rounded-2xl border border-[var(--border)] p-5" style={{ background: 'var(--bg-card)' }}>
+    <div className="rounded-2xl border border-[var(--border)] p-5 h-[390px] flex flex-col" style={{ background: 'var(--bg-card)' }}>
       <h3 className="text-sm font-semibold text-[var(--fg)] mb-4">Citation Coverage</h3>
-      <div className="flex items-center justify-center">
+      <div className="flex flex-1 items-center justify-center">
         <div className="relative" style={{ width: 200, height: 200 }}>
-          <ResponsiveContainer width="100%" height="100%">
+          <ResponsiveContainer width="100%" height="100%" minWidth={0} minHeight={1} debounce={50}>
             <PieChart>
               <Pie
                 data={data}
@@ -39,11 +51,11 @@ export function CitationChart({ coverage }: CitationChartProps) {
               </Pie>
               <Tooltip
                 contentStyle={{
-                  background: 'rgba(12,18,32,0.95)',
-                  border: '1px solid rgba(0,212,255,0.15)',
+                  background: 'var(--bg-card)',
+                  border: '1px solid var(--border-strong)',
                   borderRadius: '12px',
                   fontSize: '12px',
-                  color: '#e2e8f0',
+                  color: 'var(--fg)',
                 }}
                 formatter={(value) => `${Number(value).toFixed(1)}%`}
               />
@@ -64,7 +76,7 @@ export function CitationChart({ coverage }: CitationChartProps) {
           With Citations
         </div>
         <div className="flex items-center gap-1.5 text-xs text-[var(--fg-muted)]">
-          <div className="w-2.5 h-2.5 rounded-full" style={{ background: 'rgba(255,255,255,0.08)' }} />
+          <div className="w-2.5 h-2.5 rounded-full" style={{ background: 'var(--line-soft)' }} />
           Without
         </div>
       </div>

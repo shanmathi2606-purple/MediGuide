@@ -54,7 +54,7 @@ export function SourcesShowcase() {
 
   return (
     <section ref={sectionRef} className="px-6 py-20 md:py-28">
-      <div className="mx-auto max-w-7xl rounded-[2.5rem] border border-[var(--line-strong)] bg-[linear-gradient(180deg,rgba(15,22,41,0.88),rgba(12,18,32,0.94))] px-6 py-8 shadow-[0_30px_80px_rgba(0,0,0,0.24)] md:px-10 md:py-10">
+      <div className="mx-auto max-w-7xl rounded-[2.5rem] border border-[var(--line-strong)] px-6 py-8 shadow-[var(--shadow-lg)] md:px-10 md:py-10" style={{ background: 'var(--panel-strong)' }}>
         <div className="trust-intro max-w-3xl">
           <p className="text-xs font-semibold uppercase tracking-[0.32em] text-[var(--accent-strong)]">
             Evidence Layer
@@ -73,7 +73,8 @@ export function SourcesShowcase() {
             {TRUST_ITEMS.map((item) => (
               <div
                 key={item.short}
-                className="trust-card rounded-[1.7rem] border border-[var(--line-strong)] bg-[rgba(15,22,41,0.8)] p-5 shadow-[0_18px_40px_rgba(0,0,0,0.18)]"
+                className="trust-card rounded-[1.7rem] border border-[var(--line-strong)] p-5 shadow-[var(--shadow-md)]"
+                style={{ background: 'var(--panel-strong)' }}
               >
                 <div className="flex items-center gap-4">
                   <div className="flex h-12 w-12 items-center justify-center rounded-2xl border border-[var(--line-soft)] bg-[var(--bg-card)] text-sm font-semibold tracking-[0.16em] text-[var(--fg)]">
@@ -85,7 +86,7 @@ export function SourcesShowcase() {
             ))}
           </div>
 
-          <div className="rounded-[2rem] border border-[var(--line-strong)] bg-[linear-gradient(180deg,rgba(15,22,41,0.84),rgba(19,27,51,0.9))] p-6">
+          <div className="rounded-[2rem] border border-[var(--line-strong)] p-6" style={{ background: 'var(--panel-contrast)' }}>
             <div className="flex items-center justify-between">
               <div>
                 <p className="text-[10px] font-semibold uppercase tracking-[0.3em] text-[var(--fg-muted)]">

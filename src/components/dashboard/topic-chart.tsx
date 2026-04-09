@@ -1,5 +1,6 @@
 'use client';
 
+import { useEffect, useState } from 'react';
 import { Bar, BarChart, CartesianGrid, ResponsiveContainer, Tooltip, XAxis, YAxis } from 'recharts';
 
 interface TopicChartProps {
@@ -7,6 +8,13 @@ interface TopicChartProps {
 }
 
 export function TopicChart({ data }: TopicChartProps) {
+  const [ready, setReady] = useState(false);
+
+  useEffect(() => {
+    const raf = requestAnimationFrame(() => setReady(true));
+    return () => cancelAnimationFrame(raf);
+  }, []);
+
   const rows = Object.entries(data)
     .map(([topic, count]) => ({ topic, count }))
     .sort((a, b) => b.count - a.count)
@@ -16,25 +24,30 @@ export function TopicChart({ data }: TopicChartProps) {
     return <p className="text-sm text-[var(--fg-muted)]">No topic data yet.</p>;
   }
 
+  if (!ready) {
+    return <div className="h-full min-h-[340px] w-full" />;
+  }
+
   return (
-    <div className="h-72">
-      <ResponsiveContainer width="100%" height="100%">
+    <div className="h-full min-h-[340px] w-full min-w-0">
+      <ResponsiveContainer width="100%" height="100%" minWidth={0} minHeight={1} debounce={50}>
         <BarChart data={rows}>
           <CartesianGrid strokeDasharray="3 3" stroke="rgba(0,212,255,0.08)" />
           <XAxis
             dataKey="topic"
-            tick={{ fontSize: 12, fill: '#94a3b8' }}
+            tick={{ fontSize: 12, fill: 'var(--fg-secondary)', fontWeight: 500 }}
             interval={0}
-            angle={-18}
-            height={60}
-            axisLine={{ stroke: '#1e293b' }}
-            tickLine={{ stroke: '#1e293b' }}
+            angle={-10}
+            height={50}
+            axisLine={{ stroke: 'var(--line-strong)' }}
+            tickLine={{ stroke: 'var(--line-strong)' }}
+            tickMargin={4}
           />
           <YAxis
             allowDecimals={false}
-            tick={{ fontSize: 12, fill: '#94a3b8' }}
-            axisLine={{ stroke: '#1e293b' }}
-            tickLine={{ stroke: '#1e293b' }}
+            tick={{ fontSize: 12, fill: 'var(--fg-secondary)', fontWeight: 500 }}
+            axisLine={{ stroke: 'var(--line-strong)' }}
+            tickLine={{ stroke: 'var(--line-strong)' }}
           />
           <Tooltip
             contentStyle={{

@@ -73,18 +73,20 @@ export default function DashboardPage() {
       </div>
 
       <div data-animate className="mt-6 grid gap-6 xl:grid-cols-[1.3fr_1fr]">
-        <div className="glow-card rounded-2xl border border-[var(--border)] bg-[var(--bg-card)] p-6 shadow-[var(--shadow-glow)]">
+        <div className="glow-card flex h-full min-w-0 flex-col rounded-2xl border border-[var(--border)] bg-[var(--bg-card)] p-6 shadow-[var(--shadow-glow)]">
           <h2 className="font-[family-name:var(--font-display)] text-xl font-semibold text-[var(--fg)]">Popular topics</h2>
           <p className="mt-2 text-sm text-[var(--fg-secondary)]">Keyword extraction from your questions.</p>
-          <div className="mt-6">
+          <p className="mt-1 text-xs text-[var(--fg-muted)]">Top 8 topics shown.</p>
+          <div className="mt-6 min-w-0 flex-1">
             <TopicChart data={stats?.topicCounts ?? {}} />
           </div>
         </div>
 
-        <div className="glow-card rounded-2xl border border-[var(--border)] bg-[var(--bg-card)] p-6 shadow-[var(--shadow-glow)]">
+        <div className="glow-card h-full min-w-0 overflow-hidden rounded-2xl border border-[var(--border)] bg-[var(--bg-card)] p-6 shadow-[var(--shadow-glow)]">
           <h2 className="font-[family-name:var(--font-display)] text-xl font-semibold text-[var(--fg)]">Most referenced sources</h2>
           <p className="mt-2 text-sm text-[var(--fg-secondary)]">Guidelines cited across saved answers.</p>
-          <div className="mt-6">
+          <p className="mt-1 text-xs text-[var(--fg-muted)]">Top sources shown. Others grouped as Other.</p>
+          <div className="mt-6 min-w-0">
             <SourcePieChart data={stats?.sourceCounts ?? {}} />
           </div>
         </div>

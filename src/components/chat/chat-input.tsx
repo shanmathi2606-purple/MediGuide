@@ -30,14 +30,9 @@ export function ChatInput({ disabled, onSend }: ChatInputProps) {
 
   return (
     <div
-      className="relative flex items-end gap-2 rounded-2xl border border-[var(--border)] px-4 py-3 transition-all duration-300 focus-within:border-[var(--accent)]/50 focus-within:shadow-[0_0_24px_rgba(0,212,255,0.08)]"
+      className="flex items-center gap-2 rounded-2xl border border-[var(--border)] bg-[var(--bg-card)] px-3 py-2.5 transition-all duration-200 focus-within:border-[var(--accent)]/45 focus-within:shadow-[0_0_0_2px_color-mix(in_srgb,var(--accent)_16%,transparent)] min-w-0"
       style={{ background: 'var(--bg-card)' }}
     >
-      {/* Animated border glow on focus */}
-      <div className="absolute inset-0 rounded-2xl opacity-0 transition-opacity duration-300 pointer-events-none focus-within-glow"
-        style={{ boxShadow: '0 0 30px rgba(0,212,255,0.06), inset 0 0 30px rgba(0,212,255,0.02)' }}
-      />
-
       <textarea
         ref={textareaRef}
         value={value}
@@ -50,22 +45,22 @@ export function ChatInput({ disabled, onSend }: ChatInputProps) {
         }}
         placeholder="Ask anything about gastric cancer guidelines..."
         rows={1}
-        className="flex-1 resize-none border-0 bg-transparent text-sm text-[var(--fg)] outline-none placeholder:text-[var(--fg-muted)] leading-6"
+        className="chat-input-textarea min-w-0 flex-1 h-6 resize-none border-0 bg-transparent px-1 py-0 text-sm text-[var(--fg)] outline-none placeholder:text-[var(--fg-muted)] leading-6 appearance-none ring-0 focus:ring-0 focus:outline-none focus-visible:shadow-none"
         style={{ maxHeight: '160px' }}
         disabled={disabled}
       />
 
       {/* Character count */}
       {charCount > 0 && (
-        <span className="text-[9px] text-[var(--fg-muted)] self-end mb-1 tabular-nums shrink-0">
+        <span className="text-[9px] text-[var(--fg-muted)] self-center tabular-nums shrink-0">
           {charCount}
         </span>
       )}
 
       {/* Keyboard hint */}
       {!value.trim() && !disabled && (
-        <span className="hidden sm:flex items-center gap-1 text-[9px] text-[var(--fg-muted)] self-end mb-1 shrink-0 opacity-50">
-          <kbd className="px-1 py-0.5 rounded border border-[var(--border)] text-[8px] font-mono">Enter</kbd>
+        <span className="hidden sm:flex items-center gap-1 text-[10px] text-[var(--fg-secondary)] self-center shrink-0 opacity-80">
+          <kbd className="px-1 py-0.5 rounded border border-[var(--border-strong)] bg-[var(--bg-secondary)] text-[8px] font-mono text-[var(--fg-secondary)]">Enter</kbd>
           to send
         </span>
       )}
@@ -74,11 +69,14 @@ export function ChatInput({ disabled, onSend }: ChatInputProps) {
         type="button"
         onClick={() => void submit()}
         disabled={disabled || !value.trim()}
-        className="shrink-0 rounded-xl p-2.5 transition-all duration-200 disabled:opacity-30 hover:scale-105 active:scale-95"
+        className="shrink-0 rounded-xl border border-transparent p-2.5 transition-all duration-200 disabled:opacity-100 hover:scale-105 active:scale-95 focus-visible:outline-none"
         style={{
-          background: disabled || !value.trim() ? 'var(--accent-soft)' : 'linear-gradient(135deg, #00d4ff, #0891b2)',
-          color: disabled || !value.trim() ? 'var(--fg-muted)' : '#060a14',
-          boxShadow: disabled || !value.trim() ? 'none' : '0 2px 12px rgba(0,212,255,0.3)',
+          background: disabled || !value.trim()
+            ? 'color-mix(in srgb, var(--bg-secondary) 85%, var(--bg-card))'
+            : 'linear-gradient(135deg, var(--accent), var(--accent-hover))',
+          borderColor: disabled || !value.trim() ? 'var(--border-strong)' : 'transparent',
+          color: disabled || !value.trim() ? 'var(--fg-secondary)' : 'var(--on-accent)',
+          boxShadow: disabled || !value.trim() ? 'none' : '0 2px 12px var(--accent-glow)',
         }}
       >
         {disabled ? (

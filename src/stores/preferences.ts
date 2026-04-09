@@ -1,7 +1,7 @@
 import type { UserPreferences } from '@/types';
 
 const PREFS_KEY = 'gastric-cancer-prefs';
-const DEFAULT_PREFS: UserPreferences = { role: 'patient', mode: 'simplified', theme: 'light' };
+const DEFAULT_PREFS: UserPreferences = { role: 'patient', mode: 'simplified', theme: 'dark' };
 
 export function getPreferences(): UserPreferences {
   if (typeof window === 'undefined') return DEFAULT_PREFS;

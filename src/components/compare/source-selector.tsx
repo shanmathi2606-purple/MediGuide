@@ -22,7 +22,7 @@ export function SourceSelector({ label, value, exclude, onChange }: SourceSelect
       <select
         value={value}
         onChange={(event) => onChange(event.target.value)}
-        className="w-full rounded-xl border border-[var(--border)] bg-[var(--bg-secondary)] px-4 py-3 text-sm text-[var(--fg)] outline-none transition focus:border-[var(--accent)] focus:ring-2 focus:ring-[var(--accent)] focus:ring-opacity-40"
+        className="ui-control w-full px-4 py-3 text-sm"
       >
         {SOURCES.filter((source) => source !== exclude).map((source) => (
           <option key={source} value={source}>

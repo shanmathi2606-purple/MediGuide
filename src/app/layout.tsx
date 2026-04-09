@@ -26,12 +26,12 @@ export const metadata: Metadata = {
 
 export default function RootLayout({ children }: { children: React.ReactNode }) {
   return (
-    <html lang="en" className={`${fraunces.variable} ${outfit.variable} dark`} suppressHydrationWarning>
-      <body>
+    <html lang="en" className={`${fraunces.variable} ${outfit.variable}`} suppressHydrationWarning>
+      <body className="min-h-dvh flex flex-col">
         <ThemeProvider>
           <Navbar />
           <DisclaimerBanner />
-          <main className="pt-16">{children}</main>
+          <main className="pt-16 flex-1">{children}</main>
           <Footer />
         </ThemeProvider>
       </body>

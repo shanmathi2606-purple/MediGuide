@@ -4,6 +4,7 @@ import { useRouter } from 'next/navigation';
 import ReactMarkdown from 'react-markdown';
 import remarkGfm from 'remark-gfm';
 import type { Citation } from '@/types';
+import { normalizeModelMarkdown, renderModelChildren } from '@/lib/markdown';
 
 interface ComparisonTableProps {
   content: string;
@@ -37,7 +38,7 @@ export function ComparisonTable({
 
   if (isLoading) {
     return (
-      <div className="rounded-2xl border border-dashed border-[var(--border)] bg-[var(--bg-card)] p-8 text-sm text-[var(--fg-muted)]">
+      <div className="ui-state-card ui-state-card-loading text-sm">
         <div className="flex items-center gap-3">
           <span className="inline-block h-2 w-2 animate-pulse rounded-full bg-[var(--accent)]" />
           Generating comparison from the selected sources.
@@ -48,7 +49,7 @@ export function ComparisonTable({
 
   if (!content) {
     return (
-      <div className="rounded-2xl border border-dashed border-[var(--border)] bg-[var(--bg-card)] p-8 text-sm text-[var(--fg-muted)]">
+      <div className="ui-state-card text-sm">
         Pick two sources and a topic to generate a side-by-side comparison.
       </div>
     );
@@ -57,8 +58,18 @@ export function ComparisonTable({
   return (
     <div className="space-y-6">
       <div className="glow-card rounded-2xl border border-[var(--border)] bg-[var(--bg-card)] p-6 shadow-[var(--shadow-glow)]">
-        <div className="prose-custom max-w-none">
-          <ReactMarkdown remarkPlugins={[remarkGfm]}>{content}</ReactMarkdown>
+        <div className="prose-custom prose-compare max-w-none">
+          <ReactMarkdown
+            remarkPlugins={[remarkGfm]}
+            components={{
+              p: ({ children, ...props }) => <p {...props}>{renderModelChildren(children)}</p>,
+              li: ({ children, ...props }) => <li {...props}>{renderModelChildren(children)}</li>,
+              td: ({ children, ...props }) => <td {...props}>{renderModelChildren(children)}</td>,
+              th: ({ children, ...props }) => <th {...props}>{renderModelChildren(children)}</th>,
+            }}
+          >
+            {normalizeModelMarkdown(content)}
+          </ReactMarkdown>
         </div>
       </div>
 
@@ -79,7 +90,7 @@ export function ComparisonTable({
                 key={source}
                 type="button"
                 onClick={() => router.push(href)}
-                className="rounded-full border border-[var(--border)] bg-[var(--bg-secondary)] px-4 py-2 text-sm font-medium text-[var(--fg-secondary)] transition hover:border-[var(--accent)] hover:text-[var(--fg)]"
+                className="rounded-full border border-[var(--border)] bg-[var(--bg-secondary)] px-4 py-2 text-sm font-medium text-[var(--fg-secondary)] transition hover:border-[var(--accent)] hover:text-[var(--fg)] text-wrap-anywhere"
               >
                 Follow {source}
               </button>
@@ -115,7 +126,7 @@ function CitationList({ title, items }: { title: string; items: Citation[] }) {
               <p className="mt-1 text-[var(--fg-muted)]">
                 Page {citation.page}, {citation.section}
               </p>
-              <p className="mt-2 text-[var(--fg-secondary)]">{citation.excerpt}</p>
+              <p className="mt-2 text-[var(--fg-secondary)] text-wrap-anywhere">{citation.excerpt}</p>
             </div>
           ))
         )}
