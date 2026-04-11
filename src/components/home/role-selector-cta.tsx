@@ -61,7 +61,7 @@ export function RoleSelectorCTA() {
 
   return (
     <section ref={sectionRef} className="px-6 pb-24 pt-10 md:pb-32">
-      <div className="mx-auto max-w-7xl rounded-[2.75rem] border border-[var(--line-strong)] bg-[linear-gradient(135deg,rgba(15,22,41,0.9),rgba(12,18,32,0.96))] px-6 py-8 shadow-[0_28px_90px_rgba(0,0,0,0.28)] md:px-10 md:py-10">
+      <div className="mx-auto max-w-7xl rounded-[2.75rem] border border-[var(--line-strong)] px-6 py-8 shadow-[var(--shadow-lg)] md:px-10 md:py-10" style={{ background: 'var(--panel-strong)' }}>
         <div className="grid gap-8 lg:grid-cols-[0.9fr_1.1fr] lg:items-end">
           <div className="cta-copy max-w-2xl">
             <p className="text-xs font-semibold uppercase tracking-[0.32em] text-[var(--accent-strong)]">
@@ -77,7 +77,7 @@ export function RoleSelectorCTA() {
             </p>
           </div>
 
-          <div className="role-surface rounded-[2.1rem] border border-[var(--line-strong)] bg-[rgba(15,22,41,0.82)] p-5 shadow-[0_24px_60px_rgba(0,0,0,0.24)] backdrop-blur-xl">
+          <div className="role-surface rounded-[2.1rem] border border-[var(--line-strong)] p-5 shadow-[var(--shadow-md)] backdrop-blur-xl" style={{ background: 'var(--panel-strong)' }}>
             <div className="grid gap-3 md:grid-cols-2">
               {ROLES.map((role) => {
                 const isSelected = selected === role.value;
@@ -88,9 +88,10 @@ export function RoleSelectorCTA() {
                     onClick={() => setSelected(role.value)}
                     className={`rounded-[1.45rem] border p-5 text-left transition duration-300 ${
                       isSelected
-                        ? 'border-[var(--accent)]/35 bg-[linear-gradient(180deg,rgba(15,22,41,0.96),rgba(19,27,51,0.9))] shadow-[0_18px_45px_rgba(0,212,255,0.12)]'
+                        ? 'border-[var(--accent)]/35 shadow-[0_18px_45px_rgba(0,212,255,0.12)]'
                         : 'border-[var(--line-soft)] bg-[var(--bg-card)] hover:border-[var(--line-strong)]'
                     }`}
+                    style={isSelected ? { background: 'var(--panel-contrast)' } : undefined}
                   >
                     <div className="flex items-center justify-between">
                       <span className="text-lg font-semibold text-[var(--fg)]">{role.label}</span>

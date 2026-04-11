@@ -102,14 +102,14 @@ export function CompareContainer({ initialParams }: CompareContainerProps) {
           type="button"
           onClick={() => void generate()}
           disabled={isLoading}
-          className="h-12 rounded-xl bg-[var(--accent)] px-5 text-sm font-semibold text-[var(--accent-text)] hover:bg-[var(--accent-hover)] disabled:cursor-not-allowed disabled:opacity-50 transition"
+          className="h-12 rounded-xl bg-[var(--accent)] px-5 text-sm font-semibold text-[var(--on-accent)] hover:bg-[var(--accent-hover)] disabled:cursor-not-allowed disabled:opacity-50 transition"
         >
           {isLoading ? 'Comparing...' : 'Compare'}
         </button>
       </div>
 
       {error ? (
-        <div className="mt-4 rounded-2xl border border-red-500/40 bg-red-950/30 px-4 py-3 text-sm text-red-300 shadow-[0_0_15px_rgba(239,68,68,0.15)]">
+        <div className="mt-4 ui-state-card ui-state-card-error px-4 py-3 text-sm shadow-[0_0_15px_rgba(239,68,68,0.12)]">
           {error}
         </div>
       ) : null}

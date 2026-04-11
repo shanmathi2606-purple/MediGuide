@@ -259,7 +259,8 @@ export function FeaturesGrid() {
               key={feature.title}
               type="button"
               onClick={() => router.push(feature.href)}
-              className="feature-exhibit group relative overflow-hidden rounded-[2rem] border border-[var(--line-strong)] bg-[linear-gradient(180deg,rgba(15,22,41,0.88),rgba(12,18,32,0.92))] p-7 text-left shadow-[0_22px_60px_rgba(0,0,0,0.22)] transition duration-500 hover:-translate-y-1"
+              className="feature-exhibit group relative overflow-hidden rounded-[2rem] border border-[var(--line-strong)] p-7 text-left shadow-[var(--shadow-md)] transition duration-500 hover:-translate-y-1"
+              style={{ background: 'var(--panel-strong)' }}
             >
               <div className="absolute inset-0 bg-[radial-gradient(circle_at_top_right,rgba(89,165,177,0.12),transparent_40%)] opacity-0 transition duration-500 group-hover:opacity-100" />
               <div className="absolute inset-x-8 top-0 h-px bg-gradient-to-r from-transparent via-[var(--accent)]/60 to-transparent opacity-50" />

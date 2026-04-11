@@ -53,10 +53,10 @@ export function NodeDetailPanel({ node, onClose, selectedStrategy }: NodeDetailP
               </p>
             </div>
           ) : null}
-          <p>{node.description}</p>
+          <p className="text-wrap-anywhere">{node.description}</p>
           <div className="rounded-2xl border border-[var(--border)] bg-[var(--bg-secondary)] p-4">
             <p className="text-xs font-semibold uppercase tracking-[0.25em] text-[var(--fg-muted)]">Guideline reference</p>
-            <p className="mt-2 font-medium text-[var(--fg)]">{node.guidelineRef}</p>
+            <p className="mt-2 font-medium text-[var(--fg)] text-wrap-anywhere">{node.guidelineRef}</p>
           </div>
           <div className="space-y-3">
             {node.citations.map((citation) => (
@@ -70,7 +70,7 @@ export function NodeDetailPanel({ node, onClose, selectedStrategy }: NodeDetailP
                 <p className="mt-1 text-xs text-[var(--fg-muted)]">
                   Page {citation.page}, {citation.section}
                 </p>
-                <p className="mt-2">{citation.excerpt}</p>
+                <p className="mt-2 text-wrap-anywhere">{citation.excerpt}</p>
               </div>
             ))}
           </div>

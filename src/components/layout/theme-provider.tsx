@@ -2,6 +2,7 @@
 
 import { createContext, useContext, useEffect, useState, type ReactNode } from 'react';
 import type { Theme } from '@/types';
+import { getPreferences, savePreferences } from '@/stores/preferences';
 
 interface ThemeContextType {
   theme: Theme;
@@ -18,30 +19,17 @@ export function useTheme() {
 }
 
 export function ThemeProvider({ children }: { children: ReactNode }) {
-  const [theme, setTheme] = useState<Theme>(() => {
-    if (typeof window === 'undefined') return 'dark';
-
-    const stored = localStorage.getItem('gastric-cancer-prefs');
-    if (!stored) return 'dark';
-
-    try {
-      const prefs = JSON.parse(stored) as { theme?: Theme };
-      return prefs.theme ?? 'dark';
-    } catch {
-      return 'dark';
-    }
-  });
+  const [theme, setTheme] = useState<Theme>(() => (typeof window === 'undefined' ? 'dark' : getPreferences().theme));
 
   useEffect(() => {
     document.documentElement.classList.toggle('dark', theme === 'dark');
+    document.documentElement.style.colorScheme = theme;
   }, [theme]);
 
   const toggleTheme = () => {
     const next = theme === 'light' ? 'dark' : 'light';
     setTheme(next);
-    const stored = localStorage.getItem('gastric-cancer-prefs');
-    const prefs = stored ? JSON.parse(stored) : {};
-    localStorage.setItem('gastric-cancer-prefs', JSON.stringify({ ...prefs, theme: next }));
+    savePreferences({ theme: next });
   };
 
   return (

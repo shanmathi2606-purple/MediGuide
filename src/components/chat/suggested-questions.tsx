@@ -1,7 +1,6 @@
 'use client';
 
-import { useEffect, useRef } from 'react';
-import { gsap } from '@/lib/gsap-init';
+import { useRef } from 'react';
 
 const QUESTIONS = [
   {
@@ -67,14 +66,6 @@ interface SuggestedQuestionsProps {
 export function SuggestedQuestions({ onSelect }: SuggestedQuestionsProps) {
   const ref = useRef<HTMLDivElement>(null);
 
-  useEffect(() => {
-    if (!ref.current) return;
-    const ctx = gsap.context(() => {
-      gsap.from('.sq-card', { opacity: 0, y: 16, scale: 0.95, duration: 0.4, stagger: 0.07, ease: 'power2.out', delay: 0.3 });
-    }, ref);
-    return () => ctx.revert();
-  }, []);
-
   return (
     <div ref={ref} className="grid grid-cols-2 sm:grid-cols-3 gap-2 max-w-xl">
       {QUESTIONS.map((q) => (
@@ -82,13 +73,16 @@ export function SuggestedQuestions({ onSelect }: SuggestedQuestionsProps) {
           key={q.text}
           type="button"
           onClick={() => onSelect(q.full)}
-          className="sq-card group flex flex-col gap-2 rounded-xl border border-[var(--border)] px-3.5 py-3 text-left transition-all duration-200 hover:border-[var(--accent)]/30 hover:shadow-[0_0_20px_rgba(0,212,255,0.06)]"
-          style={{ background: 'var(--bg-card)' }}
+          className="sq-card group flex flex-col gap-2 rounded-xl border px-3.5 py-3 text-left transition-all duration-200 hover:border-[var(--accent)]/40 hover:shadow-[0_0_20px_rgba(0,212,255,0.08)]"
+          style={{
+            background: 'color-mix(in srgb, var(--bg-card) 92%, var(--accent-soft) 8%)',
+            borderColor: 'color-mix(in srgb, var(--border) 80%, var(--accent) 20%)',
+          }}
         >
-          <span className="text-[var(--fg-muted)] group-hover:text-[var(--accent)] transition-colors">
+          <span className="text-[var(--fg-secondary)] group-hover:text-[var(--accent)] transition-colors">
             {q.icon}
           </span>
-          <span className="text-xs font-medium text-[var(--fg-secondary)] group-hover:text-[var(--fg)] transition-colors leading-tight">
+          <span className="text-xs font-semibold text-[var(--fg)] group-hover:text-[var(--accent-strong)] transition-colors leading-tight text-wrap-anywhere">
             {q.text}
           </span>
         </button>

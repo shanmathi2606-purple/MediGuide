@@ -21,16 +21,35 @@ export function PathwaysClientPage({
   const [stage, setStage] = useState<(typeof STAGES)[number]>(initialStage);
   const [pathway, setPathway] = useState<StagePathway | null>(null);
   const [selectedNode, setSelectedNode] = useState<PathwayNode | null>(null);
+  const [isLoading, setIsLoading] = useState(true);
+  const [error, setError] = useState<string | null>(null);
 
   useEffect(() => {
     async function loadPathway() {
-      const params = new URLSearchParams({ stage });
-      if (decisionTopic) params.set('topic', decisionTopic);
-      if (decisionStrategy) params.set('strategy', decisionStrategy);
-      const response = await fetch(`/api/pathways?${params.toString()}`);
-      const data = (await response.json()) as StagePathway;
-      setPathway(data);
-      setSelectedNode(null);
+      setIsLoading(true);
+      setError(null);
+
+      try {
+        const params = new URLSearchParams({ stage });
+        if (decisionTopic) params.set('topic', decisionTopic);
+        if (decisionStrategy) params.set('strategy', decisionStrategy);
+
+        const response = await fetch(`/api/pathways?${params.toString()}`);
+        const data = await response.json();
+
+        if (!response.ok) {
+          throw new Error(typeof data?.error === 'string' ? data.error : 'Failed to load pathway.');
+        }
+
+        setPathway(data as StagePathway);
+        setSelectedNode(null);
+      } catch (err) {
+        setPathway(null);
+        setSelectedNode(null);
+        setError(err instanceof Error ? err.message : 'Failed to load pathway.');
+      } finally {
+        setIsLoading(false);
+      }
     }
 
     void loadPathway();
@@ -65,7 +84,7 @@ export function PathwaysClientPage({
             onClick={() => setStage(item)}
             className={`rounded-full px-4 py-2 text-sm font-medium transition ${
               item === stage
-                ? 'bg-[var(--accent)] text-[var(--accent-text)] shadow-[0_0_15px_rgba(0,212,255,0.3)]'
+                ? 'bg-[var(--accent)] text-[var(--on-accent)] shadow-[0_0_15px_rgba(0,212,255,0.3)]'
                 : 'border border-[var(--border)] bg-[var(--bg-secondary)] text-[var(--fg-secondary)] hover:border-[var(--accent)] hover:text-[var(--fg)]'
             }`}
           >
@@ -74,7 +93,18 @@ export function PathwaysClientPage({
         ))}
       </div>
 
-      {pathway ? (
+      {isLoading ? (
+        <div className="ui-state-card ui-state-card-loading text-sm">
+          <div className="flex items-center gap-3">
+            <span className="inline-block h-2 w-2 animate-pulse rounded-full bg-[var(--accent)]" />
+            Loading pathway...
+          </div>
+        </div>
+      ) : error ? (
+        <div className="ui-state-card ui-state-card-error p-6 text-sm">
+          {error}
+        </div>
+      ) : pathway ? (
         <>
           <div className="mb-6 glow-card rounded-2xl border border-[var(--border)] bg-[var(--bg-card)] p-6 shadow-[var(--shadow-glow)]">
             <h2 className="font-[family-name:var(--font-display)] text-2xl font-semibold text-[var(--fg)]">{pathway.title}</h2>
@@ -86,11 +116,8 @@ export function PathwaysClientPage({
           </div>
         </>
       ) : (
-        <div className="rounded-2xl border border-dashed border-[var(--border)] bg-[var(--bg-card)] p-8 text-sm text-[var(--fg-muted)]">
-          <div className="flex items-center gap-3">
-            <span className="inline-block h-2 w-2 animate-pulse rounded-full bg-[var(--accent)]" />
-            Loading pathway...
-          </div>
+        <div className="ui-state-card text-sm">
+          No pathway data available.
         </div>
       )}
     </div>

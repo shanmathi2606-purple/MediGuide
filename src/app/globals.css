@@ -14,6 +14,59 @@
    ═══════════════════════════════════════════ */
 
 :root {
+  --bg: #f4f7fb;
+  --bg-secondary: #eaf0f7;
+  --bg-card: #ffffff;
+  --bg-card-hover: #f5f9ff;
+  --bg-strong: #e2eaf3;
+
+  --fg: #0f172a;
+  --fg-secondary: #334155;
+  --fg-muted: #64748b;
+  --fg-soft: #1e293b;
+
+  --accent: #0284c7;
+  --accent-hover: #0369a1;
+  --accent-soft: rgba(2, 132, 199, 0.12);
+  --accent-glow: rgba(2, 132, 199, 0.18);
+  --accent-text: #0369a1;
+  --accent-strong: #0f4c81;
+
+  --accent2: #7c3aed;
+  --accent2-soft: rgba(124, 58, 237, 0.12);
+  --accent2-glow: rgba(124, 58, 237, 0.16);
+  --steel: #5b7280;
+  --coral: #c35f47;
+
+  --amber: #d97706;
+  --amber-soft: rgba(217, 119, 6, 0.12);
+
+  --border: rgba(15, 23, 42, 0.08);
+  --border-strong: rgba(15, 23, 42, 0.16);
+  --line-soft: rgba(15, 23, 42, 0.14);
+  --line-strong: rgba(15, 23, 42, 0.24);
+  --panel: rgba(236, 243, 250, 0.85);
+
+  --glass: rgba(244, 247, 251, 0.82);
+  --glass-border: rgba(15, 23, 42, 0.08);
+  --selection-fg: #ffffff;
+  --selection-bg: #0284c7;
+  --dot-grid-opacity: 0.012;
+  --on-accent: #ffffff;
+  --header-overlay: rgba(244, 247, 251, 0.88);
+  --panel-strong: color-mix(in srgb, var(--bg-card) 92%, var(--accent) 8%);
+  --panel-contrast: color-mix(in srgb, var(--bg-card) 88%, var(--accent2) 12%);
+
+  --shadow-xs: 0 1px 2px rgba(15, 23, 42, 0.08);
+  --shadow-sm: 0 2px 8px rgba(15, 23, 42, 0.08);
+  --shadow-md: 0 8px 24px rgba(15, 23, 42, 0.12);
+  --shadow-lg: 0 20px 48px rgba(15, 23, 42, 0.14);
+  --shadow-glow: 0 0 20px var(--accent-glow);
+  --shadow-glow-strong: 0 0 32px rgba(2, 132, 199, 0.24), 0 0 72px rgba(2, 132, 199, 0.14);
+}
+
+/* Dark theme is the default — .dark class kept for API compat but identical */
+.dark {
   --bg: #060a14;
   --bg-secondary: #0c1220;
   --bg-card: #0f1629;
@@ -49,6 +102,13 @@
 
   --glass: rgba(6, 10, 20, 0.82);
   --glass-border: rgba(0, 212, 255, 0.06);
+  --selection-fg: #060a14;
+  --selection-bg: #67e8f9;
+  --dot-grid-opacity: 0.025;
+  --on-accent: #060a14;
+  --header-overlay: rgba(12, 18, 32, 0.82);
+  --panel-strong: rgba(15, 22, 41, 0.86);
+  --panel-contrast: rgba(19, 27, 51, 0.9);
 
   --shadow-xs: 0 1px 2px rgba(0, 0, 0, 0.3);
   --shadow-sm: 0 1px 3px rgba(0, 0, 0, 0.4), 0 1px 2px rgba(0, 0, 0, 0.2);
@@ -56,30 +116,6 @@
   --shadow-lg: 0 16px 48px rgba(0, 0, 0, 0.5), 0 4px 12px rgba(0, 0, 0, 0.3);
   --shadow-glow: 0 0 24px var(--accent-glow);
   --shadow-glow-strong: 0 0 40px rgba(0, 212, 255, 0.25), 0 0 80px rgba(0, 212, 255, 0.1);
-}
-
-/* Dark theme is the default — .dark class kept for API compat but identical */
-.dark {
-  --bg: #060a14;
-  --bg-secondary: #0c1220;
-  --bg-card: #0f1629;
-  --bg-card-hover: #131b33;
-
-  --fg: #e2e8f0;
-  --fg-secondary: #94a3b8;
-  --fg-muted: #475569;
-
-  --accent: #00d4ff;
-  --accent-hover: #22d3ee;
-  --accent-soft: rgba(0, 212, 255, 0.06);
-  --accent-glow: rgba(0, 212, 255, 0.18);
-  --accent-text: #00d4ff;
-
-  --border: rgba(0, 212, 255, 0.06);
-  --border-strong: rgba(0, 212, 255, 0.12);
-
-  --glass: rgba(6, 10, 20, 0.82);
-  --glass-border: rgba(0, 212, 255, 0.06);
 }
 
 /* ═══════ Base ═══════ */
@@ -93,6 +129,18 @@ body {
   color: var(--fg);
   -webkit-font-smoothing: antialiased;
   -moz-osx-font-smoothing: grayscale;
+  overflow-x: hidden;
+}
+
+button,
+input,
+textarea,
+select,
+a,
+.glow-card {
+  transition-property: color, background-color, border-color, box-shadow, opacity, transform;
+  transition-duration: 180ms;
+  transition-timing-function: ease;
 }
 
 .perspective-\[1800px\] {
@@ -106,14 +154,21 @@ body::after {
   inset: 0;
   z-index: 9999;
   pointer-events: none;
-  opacity: 0.025;
+  opacity: var(--dot-grid-opacity);
   background-image: radial-gradient(circle, rgba(0, 212, 255, 0.4) 1px, transparent 1px);
   background-size: 24px 24px;
 }
 
-::selection {
-  background: var(--accent);
-  color: #060a14;
+::selection,
+*::selection {
+  background: var(--selection-bg) !important;
+  color: var(--selection-fg) !important;
+}
+
+::-moz-selection,
+*::-moz-selection {
+  background: var(--selection-bg) !important;
+  color: var(--selection-fg) !important;
 }
 
 /* ═══════ Scrollbar ═══════ */
@@ -126,11 +181,76 @@ body::after {
 }
 ::-webkit-scrollbar-thumb:hover { background: rgba(0, 212, 255, 0.3); }
 
+.no-scrollbar::-webkit-scrollbar {
+  display: none;
+}
+.no-scrollbar {
+  -ms-overflow-style: none;
+  scrollbar-width: none;
+}
+
 /* ═══════ Focus ═══════ */
 
 :focus-visible {
   outline: 2px solid var(--accent);
   outline-offset: 3px;
+}
+
+button:focus-visible,
+input:focus-visible,
+textarea:focus-visible,
+select:focus-visible {
+  box-shadow: 0 0 0 3px color-mix(in srgb, var(--accent) 24%, transparent);
+}
+
+.chat-input-textarea:focus,
+.chat-input-textarea:focus-visible {
+  box-shadow: none !important;
+  outline: none !important;
+}
+
+.ui-control {
+  border: 1px solid var(--border);
+  background: var(--bg-card);
+  color: var(--fg);
+  border-radius: 0.75rem;
+  outline: none;
+}
+
+.ui-control:hover {
+  border-color: color-mix(in srgb, var(--accent) 34%, var(--border));
+}
+
+.ui-control:focus-visible {
+  border-color: color-mix(in srgb, var(--accent) 65%, transparent);
+  box-shadow: 0 0 0 3px color-mix(in srgb, var(--accent) 20%, transparent);
+}
+
+.ui-state-card {
+  border-radius: 1rem;
+  border: 1px dashed var(--border-strong);
+  background: var(--bg-card);
+  color: var(--fg-muted);
+  padding: 1.25rem;
+}
+
+.ui-state-card-loading {
+  border-style: solid;
+  border-color: color-mix(in srgb, var(--accent) 28%, var(--border-strong));
+  background: color-mix(in srgb, var(--accent-soft) 65%, var(--bg-card));
+  color: var(--fg-secondary);
+}
+
+.ui-state-card-error {
+  border-style: solid;
+  border-color: color-mix(in srgb, #ef4444 42%, var(--border));
+  background: color-mix(in srgb, #ef4444 10%, var(--bg-card));
+  color: color-mix(in srgb, #b91c1c 74%, var(--fg));
+}
+
+.text-wrap-anywhere {
+  overflow-wrap: anywhere;
+  word-break: break-word;
 }
 
 /* ═══════ Hero Background ═══════ */
@@ -312,7 +432,7 @@ body::after {
 
 .citation-pill:hover {
   background: var(--accent);
-  color: #060a14;
+  color: var(--on-accent);
   border-color: var(--accent);
   transform: translateY(-2px);
   box-shadow: var(--shadow-glow);
@@ -324,6 +444,7 @@ body::after {
   line-height: 1.8;
   color: var(--fg-secondary);
   font-size: 0.9375rem;
+  overflow-wrap: anywhere;
 }
 
 .prose-custom h1, .prose-custom h2, .prose-custom h3, .prose-custom h4 {
@@ -367,12 +488,21 @@ body::after {
   color: var(--fg-secondary);
   font-style: italic;
 }
-.prose-custom table { width: 100%; border-collapse: collapse; margin-bottom: 1em; }
+.prose-custom table {
+  width: 100%;
+  border-collapse: collapse;
+  margin-bottom: 1em;
+  table-layout: fixed;
+}
 .prose-custom th, .prose-custom td {
   border: 1px solid var(--border-strong);
   padding: 8px 12px;
   text-align: left;
   font-size: 0.875rem;
+  min-width: 0;
+  white-space: normal;
+  overflow-wrap: anywhere;
+  word-break: break-word;
 }
 .prose-custom th {
   background: var(--bg-secondary);
@@ -380,6 +510,25 @@ body::after {
   color: var(--fg);
 }
 .prose-custom hr { border: none; border-top: 1px solid var(--border); margin: 1.5em 0; }
+
+/* Comparison table column sizing */
+.prose-compare table th:first-child,
+.prose-compare table td:first-child {
+  width: 16%;
+}
+
+.prose-compare table th:nth-child(2),
+.prose-compare table td:nth-child(2),
+.prose-compare table th:nth-child(3),
+.prose-compare table td:nth-child(3) {
+  width: 36%;
+}
+
+.prose-compare table th:last-child,
+.prose-compare table td:last-child {
+  width: 12%;
+  min-width: 90px;
+}
 
 /* ═══════ Chat Typing Cursor ═══════ */
 
@@ -389,7 +538,7 @@ body::after {
 }
 
 .typing-cursor::after {
-  content: '▋';
+  content: '|';
   color: var(--accent);
   font-size: 0.75em;
   animation: blink-cursor 1s step-end infinite;
@@ -412,6 +561,29 @@ body::after {
 
 .focus-within-glow { opacity: 0; transition: opacity 0.3s; }
 *:focus-within > .focus-within-glow { opacity: 1; }
+
+.react-flow__background path {
+  stroke: color-mix(in srgb, var(--line-soft) 90%, transparent) !important;
+}
+
+.react-flow__controls {
+  border: 1px solid var(--border) !important;
+  border-radius: 10px !important;
+  overflow: hidden;
+  background: var(--bg-card) !important;
+  box-shadow: var(--shadow-sm);
+}
+
+.react-flow__controls-button {
+  border-bottom: 1px solid var(--border) !important;
+  background: var(--bg-card) !important;
+  color: var(--fg-secondary) !important;
+}
+
+.react-flow__controls-button:hover {
+  background: var(--accent-soft) !important;
+  color: var(--accent) !important;
+}
 
 /* ═══════ Split Response Pulse ═══════ */
 

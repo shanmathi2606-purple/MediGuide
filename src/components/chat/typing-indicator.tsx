@@ -29,7 +29,7 @@ export function TypingIndicator() {
     <div ref={ref} className="flex items-center gap-2 py-4">
       <div
         className="w-6 h-6 rounded-md flex items-center justify-center text-[10px] font-bold shrink-0"
-        style={{ background: 'linear-gradient(135deg, var(--accent), var(--accent2))', color: '#060a14' }}
+        style={{ background: 'linear-gradient(135deg, var(--accent), var(--accent2))', color: 'var(--on-accent)' }}
       >
         G
       </div>

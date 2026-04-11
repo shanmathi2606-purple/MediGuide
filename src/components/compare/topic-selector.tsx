@@ -10,6 +10,16 @@ const TOPICS = [
   'metastatic disease',
 ];
 
+function formatTopicLabel(topic: string) {
+  return topic
+    .split(' ')
+    .map((word) => {
+      if (word.toUpperCase() === word) return word;
+      return word.charAt(0).toUpperCase() + word.slice(1);
+    })
+    .join(' ');
+}
+
 interface TopicSelectorProps {
   value: string;
   onChange: (value: string) => void;
@@ -22,11 +32,11 @@ export function TopicSelector({ value, onChange }: TopicSelectorProps) {
       <select
         value={value}
         onChange={(event) => onChange(event.target.value)}
-        className="w-full rounded-xl border border-[var(--border)] bg-[var(--bg-secondary)] px-4 py-3 text-sm text-[var(--fg)] outline-none transition focus:border-[var(--accent)] focus:ring-2 focus:ring-[var(--accent)] focus:ring-opacity-40"
+        className="ui-control w-full px-4 py-3 text-sm"
       >
         {TOPICS.map((topic) => (
           <option key={topic} value={topic}>
-            {topic}
+            {formatTopicLabel(topic)}
           </option>
         ))}
       </select>

@@ -57,13 +57,13 @@ export function ConversationSidebar({
 
   return (
     <aside
-      className="flex h-full w-full max-w-xs flex-col p-4"
+      className="flex h-full w-full max-w-xs flex-col px-4 pb-4 pt-1"
       style={{
         background: 'var(--bg-secondary)',
       }}
     >
       {/* ── Logo / Branding ── */}
-      <div ref={logoRef} className="mb-5 flex flex-col items-center pt-2">
+      <div ref={logoRef} className="mb-3 flex flex-col items-center pt-0">
         <div className="relative w-16 h-16 mb-3">
           {/* Outer spinning ring */}
           <div
@@ -153,7 +153,7 @@ export function ConversationSidebar({
                 className="w-6 h-6 rounded-md flex items-center justify-center text-[10px] font-bold"
                 style={
                   role === r
-                    ? { background: 'linear-gradient(135deg, var(--accent), var(--accent2))', color: '#060a14' }
+                    ? { background: 'linear-gradient(135deg, var(--accent), var(--accent2))', color: 'var(--on-accent)' }
                     : { background: 'var(--bg-card)', color: 'var(--fg-muted)' }
                 }
               >
@@ -166,13 +166,14 @@ export function ConversationSidebar({
       </div>
 
       {/* ── New + Search ── */}
-      <div className="mb-3 flex items-center gap-2">
+      <div className="mb-3 flex items-center gap-2 min-w-0">
         <button
           type="button"
           onClick={onNew}
-          className="flex items-center gap-1.5 rounded-xl px-3 py-2 text-xs font-semibold text-white transition-all duration-200 hover:shadow-[0_0_14px_rgba(0,212,255,0.3)]"
+          className="flex items-center gap-1.5 rounded-xl px-3 py-2 text-xs font-semibold transition-all duration-200 hover:shadow-[0_0_14px_var(--accent-glow)] shrink-0"
           style={{
-            background: 'linear-gradient(135deg, #00d4ff 0%, #0891b2 100%)',
+            background: 'linear-gradient(135deg, var(--accent), var(--accent-hover))',
+            color: 'var(--on-accent)',
           }}
         >
           <svg className="w-3.5 h-3.5" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2.5}>
@@ -181,7 +182,7 @@ export function ConversationSidebar({
           New
         </button>
         <div
-          className="flex-1 flex items-center gap-1.5 rounded-xl border border-[var(--border)] px-2.5 py-2 transition-colors focus-within:border-[var(--accent)]/40"
+          className="min-w-0 flex-1 flex items-center gap-1.5 rounded-xl border border-[var(--border)] px-2.5 py-2 transition-colors focus-within:border-[var(--accent)]/40"
           style={{ background: 'var(--bg-card)' }}
         >
           <svg className="w-3.5 h-3.5 text-[var(--fg-muted)] shrink-0" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2}>
@@ -192,7 +193,7 @@ export function ConversationSidebar({
             value={search}
             onChange={(e) => setSearch(e.target.value)}
             placeholder="Search..."
-            className="flex-1 bg-transparent text-xs text-[var(--fg)] outline-none placeholder:text-[var(--fg-muted)]"
+            className="min-w-0 flex-1 bg-transparent text-xs text-[var(--fg)] outline-none placeholder:text-[var(--fg-muted)]"
           />
         </div>
       </div>
@@ -220,26 +221,26 @@ export function ConversationSidebar({
                 key={conversation.id}
                 type="button"
                 onClick={() => onSelect(conversation.id)}
-                className={`group w-full rounded-xl px-3 py-3 text-left transition-all duration-200 ${
+                className={`group w-full min-w-0 rounded-xl px-3 py-3 text-left transition-all duration-200 ${
                   isActive
-                    ? 'border border-[var(--accent)]/30 text-[var(--accent)]'
+                    ? 'border border-[var(--accent)]/35 text-[var(--accent)]'
                     : 'border border-transparent text-[var(--fg-secondary)] hover:border-[var(--border)] hover:bg-[var(--bg-card)]'
                 }`}
                 style={
                   isActive
                     ? {
-                        background: 'rgba(0, 212, 255, 0.06)',
-                        boxShadow: '0 0 16px rgba(0, 212, 255, 0.08)',
+                        background: 'color-mix(in srgb, var(--accent-soft) 78%, var(--bg-card))',
+                        boxShadow: '0 0 16px color-mix(in srgb, var(--accent) 20%, transparent)',
                       }
                     : undefined
                 }
               >
-                <p className="line-clamp-1 text-sm font-medium">{conversation.title}</p>
+                <p className="line-clamp-1 text-sm font-medium text-wrap-anywhere">{conversation.title}</p>
                 {preview && (
-                  <p className="line-clamp-1 mt-1 text-[11px] text-[var(--fg-muted)] opacity-70">{preview}...</p>
+                  <p className="line-clamp-1 mt-1 text-[11px] text-[var(--fg-muted)] opacity-75 text-wrap-anywhere">{preview}...</p>
                 )}
                 <div className="flex items-center gap-2 mt-1.5">
-                  <span className={`text-[10px] ${isActive ? 'text-[var(--accent)] opacity-60' : 'text-[var(--fg-muted)]'}`}>
+                  <span className={`text-[10px] ${isActive ? 'text-[var(--accent)] opacity-70' : 'text-[var(--fg-muted)]'}`}>
                     {new Date(conversation.updatedAt).toLocaleDateString()}
                   </span>
                   <span className="text-[10px] text-[var(--fg-muted)] opacity-50">{msgCount} msgs</span>
@@ -254,7 +255,7 @@ export function ConversationSidebar({
       <div className="mt-3 pt-3" style={{ borderTop: '1px solid var(--border)' }}>
         <div className="flex items-center gap-2 text-[10px] text-[var(--fg-muted)]">
           <div className="w-1.5 h-1.5 rounded-full bg-emerald-500 animate-pulse" />
-          <span>Connected to ChromaDB</span>
+          <span>Vector DB status shown in dashboard</span>
         </div>
       </div>
     </aside>

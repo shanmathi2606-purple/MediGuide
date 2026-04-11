@@ -2,6 +2,7 @@
 
 import { useEffect, useState } from 'react';
 import type { FreeModel } from '@/types';
+import { useTheme } from '@/components/layout/theme-provider';
 
 interface ModelSelectorProps {
   selectedModel: string;
@@ -17,6 +18,7 @@ const FALLBACK_MODELS: FreeModel[] = [
 ];
 
 export function ModelSelector({ selectedModel, onModelChange }: ModelSelectorProps) {
+  const { theme } = useTheme();
   const [models, setModels] = useState<FreeModel[]>([]);
   const [loading, setLoading] = useState(true);
   const [isFallback, setIsFallback] = useState(false);
@@ -77,8 +79,7 @@ export function ModelSelector({ selectedModel, onModelChange }: ModelSelectorPro
         </span>
       )}
       <div
-        className="relative inline-flex rounded-lg border border-[var(--border)] overflow-hidden"
-        style={{ background: 'var(--bg-secondary)' }}
+        className="relative inline-flex overflow-hidden ui-control"
       >
         <svg className="absolute left-2 top-1/2 -translate-y-1/2 w-3 h-3 text-[var(--fg-muted)] pointer-events-none" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2}>
           <path strokeLinecap="round" strokeLinejoin="round" d="M9.75 17L9 20l-1 1h8l-1-1-.75-3M3 13h18M5 17h14a2 2 0 002-2V5a2 2 0 00-2-2H5a2 2 0 00-2 2v10a2 2 0 002 2z" />
@@ -86,11 +87,19 @@ export function ModelSelector({ selectedModel, onModelChange }: ModelSelectorPro
         <select
           value={selectedModel}
           onChange={(e) => onModelChange(e.target.value)}
-          className="appearance-none bg-transparent text-xs text-[var(--fg-secondary)] pl-7 pr-6 py-1.5 cursor-pointer focus:outline-none focus:text-[var(--fg)] max-w-[180px] truncate"
-          style={{ colorScheme: 'dark' }}
+          className="appearance-none bg-transparent text-xs text-[var(--fg-secondary)] pl-7 pr-6 py-1.5 cursor-pointer focus:outline-none focus:text-[var(--fg)] max-w-[180px] truncate min-w-0"
+          style={{
+            colorScheme: theme,
+            backgroundColor: 'var(--bg-card)',
+            color: 'var(--fg)',
+          }}
         >
           {models.map((model) => (
-            <option key={model.id} value={model.id}>
+            <option
+              key={model.id}
+              value={model.id}
+              style={{ backgroundColor: 'var(--bg-card)', color: 'var(--fg)' }}
+            >
               {model.name}
             </option>
           ))}

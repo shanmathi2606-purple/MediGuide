@@ -20,14 +20,14 @@ export function ModeToggle({ mode, onChange }: ModeToggleProps) {
           onClick={() => onChange(value)}
           className={`rounded-lg px-4 py-2 text-sm font-medium transition-all duration-200 ${
             mode === value
-              ? 'text-white shadow-[0_0_10px_rgba(0,212,255,0.2)]'
+              ? 'text-[var(--accent-strong)] shadow-[0_0_10px_var(--accent-glow)]'
               : 'text-[var(--fg-muted)] hover:text-[var(--fg-secondary)]'
           }`}
           style={
             mode === value
               ? {
-                  background: 'linear-gradient(135deg, rgba(0, 212, 255, 0.2) 0%, rgba(0, 212, 255, 0.1) 100%)',
-                  border: '1px solid rgba(0, 212, 255, 0.3)',
+                  background: 'var(--accent-soft)',
+                  border: '1px solid color-mix(in srgb, var(--accent) 35%, transparent)',
                 }
               : { border: '1px solid transparent' }
           }

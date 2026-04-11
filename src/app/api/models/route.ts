@@ -1,5 +1,3 @@
-import { NextRequest } from 'next/server';
-
 export const runtime = 'nodejs';
 
 const FALLBACK_MODELS = [
@@ -18,7 +16,7 @@ interface CachedModels {
 let cache: CachedModels | null = null;
 const CACHE_TTL = 60 * 60 * 1000; // 1 hour
 
-export async function GET(_request: NextRequest) {
+export async function GET() {
   // Return cache if fresh
   if (cache && Date.now() - cache.fetchedAt < CACHE_TTL) {
     return Response.json({ models: cache.models, cached: true });

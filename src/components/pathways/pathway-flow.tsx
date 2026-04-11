@@ -68,10 +68,10 @@ export function PathwayFlow({ pathway, onSelectNode, selectedStrategy }: Pathway
             selectedStrategy &&
             nodes.find((node) => node.id === edge.source)?.data.strategyMatch &&
             nodes.find((node) => node.id === edge.target)?.data.strategyMatch
-              ? '#00d4ff'
-              : '#334155',
+              ? 'var(--accent)'
+              : 'var(--line-strong)',
         },
-        labelStyle: { fill: '#94a3b8', fontWeight: 600 },
+        labelStyle: { fill: 'var(--fg-muted)', fontWeight: 600 },
       })),
     [nodes, pathway.edges, selectedStrategy],
   );
@@ -81,7 +81,7 @@ export function PathwayFlow({ pathway, onSelectNode, selectedStrategy }: Pathway
   };
 
   return (
-    <div className="h-[620px] overflow-hidden rounded-2xl border border-[var(--border)] bg-[var(--bg-card)] shadow-[var(--shadow-glow)]">
+    <div className="h-[min(620px,68vh)] overflow-hidden rounded-2xl border border-[var(--border)] bg-[var(--bg-card)] shadow-[var(--shadow-glow)]">
       <ReactFlow
         fitView
         nodes={nodes}
@@ -90,12 +90,12 @@ export function PathwayFlow({ pathway, onSelectNode, selectedStrategy }: Pathway
         onNodeClick={handleNodeClick}
         proOptions={{ hideAttribution: true }}
       >
-        <Background gap={18} size={1} color="#1e293b" />
+        <Background gap={18} size={1} color="var(--line-soft)" />
         <MiniMap
           zoomable
           pannable
-          style={{ backgroundColor: '#0c1220' }}
-          maskColor="rgba(6,10,20,0.7)"
+          style={{ backgroundColor: 'var(--bg-secondary)' }}
+          maskColor="var(--glass)"
         />
         <Controls />
       </ReactFlow>
