@@ -3,7 +3,7 @@ import { openDB, type IDBPDatabase } from 'idb';
 interface GastricCancerDB {
   conversations: {
     key: string;
-    value: { id: string; title: string; messages: unknown[]; createdAt: string; updatedAt: string };
+    value: { id: string; userId?: string; title: string; messages: unknown[]; createdAt: string; updatedAt: string };
     indexes: { 'by-updated': string };
   };
   stats: {

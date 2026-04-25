@@ -1,11 +1,15 @@
 import { NextRequest } from 'next/server';
 import { ragQuery, directQuery } from '@/lib/rag';
 import type { ChatRequest, StreamChunk } from '@/types';
+import { requireApiSession } from '@/lib/auth/api';
 
 export const runtime = 'nodejs';
 
 export async function POST(request: NextRequest) {
   try {
+    const auth = await requireApiSession();
+    if (auth.response) return auth.response;
+
     const body: ChatRequest = await request.json();
     const { message, role, mode, conversationHistory = [], ragEnabled = true, model } = body;
     if (!message?.trim()) return Response.json({ error: 'Message is required' }, { status: 400 });

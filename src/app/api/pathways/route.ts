@@ -3,6 +3,7 @@ import { embedText, generatePathway, rerankChunks } from '@/lib/gemini';
 import { queryDocuments } from '@/lib/chroma';
 import { buildSystemPrompt, buildCitationContext, extractCitationsFromChunks } from '@/lib/prompts';
 import type { Citation, PathwayEdge, PathwayNode, RankedChunk, StagePathway } from '@/types';
+import { requireApiSession } from '@/lib/auth/api';
 
 const ALLOWED_STAGES = ['stage-i', 'stage-ii', 'stage-iii', 'stage-iv'] as const;
 
@@ -69,6 +70,9 @@ function normalizePathway(
 }
 
 export async function GET(request: NextRequest) {
+  const auth = await requireApiSession();
+  if (auth.response) return auth.response;
+
   const stage = request.nextUrl.searchParams.get('stage') || 'stage-i';
   const topic = request.nextUrl.searchParams.get('topic') || '';
   const strategy = request.nextUrl.searchParams.get('strategy') || '';
