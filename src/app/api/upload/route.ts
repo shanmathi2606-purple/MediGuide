@@ -3,12 +3,16 @@ import { parsePDFBuffer } from '@/lib/pdf-parser';
 import { chunkDocument } from '@/lib/chunker';
 import { embedTexts } from '@/lib/gemini';
 import { addDocuments } from '@/lib/chroma';
+import { requireApiSession } from '@/lib/auth/api';
 
 export const runtime = 'nodejs';
 
 const MAX_FILE_SIZE = 20 * 1024 * 1024; // 20MB
 
 export async function POST(request: NextRequest) {
+  const auth = await requireApiSession();
+  if (auth.response) return auth.response;
+
   const encoder = new TextEncoder();
 
   const readable = new ReadableStream({

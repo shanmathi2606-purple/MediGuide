@@ -1,4 +1,5 @@
 import { PathwaysClientPage } from '@/components/pathways/pathways-client-page';
+import { requirePageSession } from '@/lib/auth/server';
 
 const STAGES = ['stage-i', 'stage-ii', 'stage-iii', 'stage-iv'] as const;
 
@@ -29,6 +30,8 @@ function inferStageFromTopic(topic?: string): (typeof STAGES)[number] | null {
 
 export default async function PathwaysPage({ searchParams }: PathwaysPageProps) {
   const params = searchParams ? await searchParams : undefined;
+  const query = params ? new URLSearchParams(params as Record<string, string>).toString() : '';
+  await requirePageSession(query ? `/pathways?${query}` : '/pathways');
   const topic = getTextParam(params?.topic);
   const strategy = getTextParam(params?.strategy);
   const initialStage = getStageParam(params?.stage) ?? inferStageFromTopic(topic) ?? 'stage-i';

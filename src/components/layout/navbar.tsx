@@ -1,11 +1,12 @@
 'use client';
 
-import { useEffect, useRef, useSyncExternalStore } from 'react';
+import { useEffect, useRef, useState, useSyncExternalStore } from 'react';
 import Link from 'next/link';
-import { usePathname } from 'next/navigation';
+import { usePathname, useRouter } from 'next/navigation';
 import { useTheme } from './theme-provider';
 import { motion } from 'framer-motion';
 import { gsap, ScrollTrigger } from '@/lib/gsap-init';
+import { clearCurrentUserCache } from '@/stores/current-user';
 
 const NAV_LINKS = [
   { href: '/', label: 'Home' },
@@ -17,8 +18,11 @@ const NAV_LINKS = [
 ];
 
 export function Navbar() {
+  const router = useRouter();
   const pathname = usePathname();
   const { theme, toggleTheme } = useTheme();
+  const [authEmail, setAuthEmail] = useState<string | null>(null);
+  const [authLoaded, setAuthLoaded] = useState(false);
   const hydrated = useSyncExternalStore(
     () => () => {},
     () => true,
@@ -26,6 +30,33 @@ export function Navbar() {
   );
   const currentTheme = hydrated ? theme : 'dark';
   const navRef = useRef<HTMLElement>(null);
+
+  useEffect(() => {
+    let alive = true;
+    (async () => {
+      try {
+        const response = await fetch('/api/auth/session', { method: 'GET', cache: 'no-store' });
+        const payload = (await response.json()) as { authenticated?: boolean; user?: { email?: string } };
+        if (!alive) return;
+        setAuthEmail(payload.authenticated ? payload.user?.email || null : null);
+      } catch {
+        if (alive) setAuthEmail(null);
+      } finally {
+        if (alive) setAuthLoaded(true);
+      }
+    })();
+    return () => {
+      alive = false;
+    };
+  }, [pathname]);
+
+  async function logout() {
+    await fetch('/api/auth/logout', { method: 'POST' });
+    clearCurrentUserCache();
+    setAuthEmail(null);
+    router.push('/login');
+    router.refresh();
+  }
 
   useEffect(() => {
     const navEl = navRef.current;
@@ -114,10 +145,30 @@ export function Navbar() {
           })}
           </div>
 
+          {authLoaded && (
+            authEmail ? (
+              <button
+                type="button"
+                onClick={() => void logout()}
+                className="ml-2 rounded-xl border border-[var(--border)] px-2.5 py-1.5 text-[11px] font-medium text-[var(--fg-secondary)] transition hover:border-[var(--accent)]/40 hover:text-[var(--accent)] shrink-0"
+                title={authEmail}
+              >
+                Logout
+              </button>
+            ) : (
+              <Link
+                href="/login"
+                className="ml-2 rounded-xl border border-[var(--border)] px-2.5 py-1.5 text-[11px] font-medium text-[var(--fg-secondary)] transition hover:border-[var(--accent)]/40 hover:text-[var(--accent)] shrink-0"
+              >
+                Login
+              </Link>
+            )
+          )}
+
           {/* Theme Toggle */}
           <button
             onClick={toggleTheme}
-            className="ml-2 p-2 rounded-xl text-[var(--fg-muted)] hover:text-[var(--accent)] hover:bg-[var(--accent-soft)] transition-all duration-200 shrink-0"
+            className="p-2 rounded-xl text-[var(--fg-muted)] hover:text-[var(--accent)] hover:bg-[var(--accent-soft)] transition-all duration-200 shrink-0"
             aria-label={`Switch to ${currentTheme === 'light' ? 'dark' : 'light'} mode`}
           >
             {currentTheme === 'light' ? (

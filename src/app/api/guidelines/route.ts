@@ -2,9 +2,13 @@ import { NextRequest } from 'next/server';
 import { generateComparison, embedText } from '@/lib/gemini';
 import { queryDocuments } from '@/lib/chroma';
 import { buildSystemPrompt } from '@/lib/prompts';
+import { requireApiSession } from '@/lib/auth/api';
 
 export async function POST(request: NextRequest) {
   try {
+    const auth = await requireApiSession();
+    if (auth.response) return auth.response;
+
     const { sourceA, sourceB, topic, role = 'doctor', mode = 'clinical' } = await request.json();
     const embedding = await embedText(topic);
     const [chunksA, chunksB] = await Promise.all([
