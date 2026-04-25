@@ -57,10 +57,37 @@ function getOpenRouterApiKey(): string {
 }
 
 const OPENROUTER_BASE = 'https://openrouter.ai/api/v1';
-const CHAT_MODEL = process.env.OPENROUTER_CHAT_MODEL?.trim() || 'arcee-ai/trinity-large-preview:free';
+// const CHAT_MODEL = process.env.OPENROUTER_CHAT_MODEL?.trim() || 'arcee-ai/trinity-large-preview:free';
+const CHAT_MODEL = process.env.OPENROUTER_CHAT_MODEL?.trim() || 'openai/gpt-oss-20b:free';
 
 function providerBlocksSystemInstruction(errorText: string): boolean {
   return errorText.includes('Developer instruction is not enabled');
+}
+
+function parseOpenRouterErrorMessage(status: number, errorText: string): string {
+  if (status === 429) {
+    return 'This model is temporarily rate-limited. Please select another model and try again.';
+  }
+
+  if (status === 401 || status === 403) {
+    return 'Model provider authentication failed. Check your API key and provider access.';
+  }
+
+  if (status >= 500) {
+    return 'Model provider is temporarily unavailable. Please retry in a moment.';
+  }
+
+  try {
+    const parsed = JSON.parse(errorText) as {
+      error?: { message?: string; metadata?: { raw?: string } };
+    };
+    const message = parsed.error?.message || parsed.error?.metadata?.raw;
+    if (message?.trim()) return message.trim();
+  } catch {
+    // ignore JSON parse failures and use fallback
+  }
+
+  return `OpenRouter request failed (${status}).`;
 }
 
 function collapseSystemToUser(messages: { role: string; content: string }[]): { role: string; content: string }[] {
@@ -127,7 +154,7 @@ async function openRouterChat(
       }
     }
     if (!res.ok) {
-      throw new Error(`OpenRouter API error (${res.status}): ${err}`);
+      throw new Error(parseOpenRouterErrorMessage(res.status, err));
     }
   }
 
@@ -279,6 +306,61 @@ Rules:
         { role: 'user', content: `${prompt}\n\n--- Context ---\n${context}\n--- End Context ---` },
       ],
       false,
+    );
+  }, 3);
+}
+
+export async function generateDiagnosis(
+  systemPrompt: string,
+  context: string,
+  patientSummary: string,
+  model?: string,
+): Promise<string> {
+  const prompt = `Build a structured differential diagnosis assessment as JSON.
+
+You must return ONLY valid JSON with this exact shape:
+{
+  "clinicalSummary": "string",
+  "triage": "emergency|urgent|routine",
+  "uncertaintyNote": "string",
+  "likelyStage": "optional stage hint string",
+  "differentials": [
+    {
+      "diagnosis": "string",
+      "confidence": 0-100,
+      "rationale": "string",
+      "supportingCitationIds": [1, 2]
+    }
+  ],
+  "recommendedTests": [
+    {
+      "test": "string",
+      "purpose": "string",
+      "urgency": "urgent|soon|routine",
+      "expectedFinding": "string",
+      "supportingCitationIds": [1, 2]
+    }
+  ],
+  "treatmentDirection": "string"
+}
+
+Rules:
+- Use ONLY the provided cited context.
+- 3 to 5 differentials, sorted by confidence.
+- Confidence values must be calibrated and not all equal.
+- Every differential and test must include at least one citation id.
+- Include safety-first triage.
+- Do not invent facts or citations.
+- No markdown, no prose outside JSON.`;
+
+  return withRetry(async () => {
+    return openRouterChat(
+      [
+        { role: 'system', content: systemPrompt },
+        { role: 'user', content: `${prompt}\n\n--- Patient Summary ---\n${patientSummary}\n\n--- Context ---\n${context}\n--- End Context ---` },
+      ],
+      false,
+      model,
     );
   }, 3);
 }

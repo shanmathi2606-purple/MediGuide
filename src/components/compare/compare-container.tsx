@@ -20,8 +20,8 @@ export function CompareContainer({ initialParams }: CompareContainerProps) {
   const sourceAParam = getParamValue(initialParams?.sourceA);
   const sourceBParam = getParamValue(initialParams?.sourceB);
 
-  const [sourceA, setSourceA] = useState(sourceAParam ?? 'NCCN Guidelines');
-  const [sourceB, setSourceB] = useState(sourceBParam ?? 'ESMO Guidelines');
+  const [sourceA, setSourceA] = useState(sourceAParam ?? 'NCCN Gastric Cancer Guidelines');
+  const [sourceB, setSourceB] = useState(sourceBParam ?? 'ESMO Gastric Cancer Guidelines');
   const [topic, setTopic] = useState(topicParam ?? 'staging');
   const [comparison, setComparison] = useState('');
   const [citationsA, setCitationsA] = useState<Citation[]>([]);

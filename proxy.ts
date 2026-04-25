@@ -1,7 +1,7 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { SESSION_COOKIE_NAME, getSessionFromToken, getSessionCookieOptions } from '@/lib/auth/session';
 
-const PROTECTED_PREFIXES = ['/chat', '/compare', '/dashboard', '/metrics', '/pathways'];
+const PROTECTED_PREFIXES = ['/chat', '/diagnosis', '/compare', '/dashboard', '/metrics', '/pathways'];
 
 function isProtectedPath(pathname: string): boolean {
   return PROTECTED_PREFIXES.some((prefix) => pathname === prefix || pathname.startsWith(`${prefix}/`));
@@ -34,5 +34,5 @@ export default function proxy(req: NextRequest) {
 }
 
 export const config = {
-  matcher: ['/login', '/chat/:path*', '/compare/:path*', '/dashboard/:path*', '/metrics/:path*', '/pathways/:path*'],
+  matcher: ['/login', '/chat/:path*', '/diagnosis/:path*', '/compare/:path*', '/dashboard/:path*', '/metrics/:path*', '/pathways/:path*'],
 };

@@ -11,6 +11,7 @@ import { clearCurrentUserCache } from '@/stores/current-user';
 const NAV_LINKS = [
   { href: '/', label: 'Home' },
   { href: '/chat', label: 'Q&A' },
+  { href: '/diagnosis', label: 'Diagnosis' },
   { href: '/compare', label: 'Compare' },
   { href: '/pathways', label: 'Pathways' },
   { href: '/metrics', label: 'Metrics' },
