@@ -22,6 +22,14 @@ const FEATURES = [
       'Put NCCN, ESMO, and Japanese guidance beside each other so agreement, nuance, and divergence are visible immediately.',
   },
   {
+    title: 'Run Diagnosis Assessment',
+    label: 'Diagnose',
+    href: '/diagnosis',
+    previewType: 'diagnosis' as const,
+    description:
+      'Capture symptoms, rank differential diagnoses with confidence, and plan confirmatory workup before moving to treatment pathways.',
+  },
+  {
     title: 'Trace Treatment Pathways',
     label: 'Map',
     href: '/pathways',
@@ -160,6 +168,47 @@ function PathwaysPreview() {
   );
 }
 
+function DiagnosisPreview() {
+  const bars = [
+    { label: 'Gastric adenocarcinoma', value: 72, color: 'var(--accent)' },
+    { label: 'Peptic ulcer disease', value: 44, color: 'var(--accent2)' },
+    { label: 'Functional dyspepsia', value: 28, color: 'var(--amber)' },
+  ];
+
+  return (
+    <div className="rounded-[1.5rem] border border-[var(--line-soft)] bg-[var(--bg-card)] p-5">
+      <div className="space-y-2">
+        {bars.map((bar) => (
+          <div key={bar.label}>
+            <div className="mb-1 flex items-center justify-between gap-2">
+              <span className="text-[10px] font-semibold uppercase tracking-[0.14em] text-[var(--fg-secondary)]">
+                {bar.label}
+              </span>
+              <span className="text-[10px] font-semibold" style={{ color: bar.color }}>
+                {bar.value}%
+              </span>
+            </div>
+            <div className="h-1.5 overflow-hidden rounded-full bg-[var(--bg-secondary)]">
+              <div
+                className="h-full rounded-full"
+                style={{ width: `${bar.value}%`, background: bar.color }}
+              />
+            </div>
+          </div>
+        ))}
+      </div>
+      <div className="mt-3 rounded-xl border border-[var(--line-soft)] bg-[var(--bg-secondary)] px-3 py-2">
+        <p className="text-[10px] font-semibold uppercase tracking-[0.16em] text-[var(--fg-muted)]">
+          Next test
+        </p>
+        <p className="mt-1 text-[11px] text-[var(--fg-secondary)]">
+          Endoscopy + biopsy with staging CT
+        </p>
+      </div>
+    </div>
+  );
+}
+
 function DashboardPreview() {
   const stats = [
     { value: '47', label: 'Questions', color: 'var(--accent)' },
@@ -191,11 +240,12 @@ function DashboardPreview() {
 }
 
 const PREVIEW_COMPONENTS: Record<
-  'chat' | 'compare' | 'pathways' | 'dashboard',
+  'chat' | 'compare' | 'diagnosis' | 'pathways' | 'dashboard',
   React.FC
 > = {
   chat: ChatPreview,
   compare: ComparePreview,
+  diagnosis: DiagnosisPreview,
   pathways: PathwaysPreview,
   dashboard: DashboardPreview,
 };
@@ -245,7 +295,7 @@ export function FeaturesGrid() {
             Product Surfaces
           </p>
           <h2 className="mt-5 font-[family-name:var(--font-display)] text-4xl font-semibold tracking-[-0.05em] text-[var(--fg)] md:text-6xl">
-            Four ways to explore gastric cancer guidance.
+            Five ways to explore gastric cancer guidance.
           </h2>
           <p className="mt-5 max-w-2xl text-base leading-8 text-[var(--fg-secondary)]">
             Ask cited clinical questions, compare major guidelines, trace treatment pathways, and

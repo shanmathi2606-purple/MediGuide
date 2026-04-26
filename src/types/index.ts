@@ -157,6 +157,51 @@ export interface StreamChunk {
   error?: string;
 }
 
+// === Diagnosis ===
+
+export type DiagnosisTriage = 'emergency' | 'urgent' | 'routine';
+
+export interface DiagnosisDifferential {
+  diagnosis: string;
+  confidence: number;
+  rationale: string;
+  supportingCitationIds: number[];
+}
+
+export interface DiagnosisTestRecommendation {
+  test: string;
+  purpose: string;
+  urgency: 'urgent' | 'soon' | 'routine';
+  expectedFinding: string;
+  supportingCitationIds: number[];
+}
+
+export interface DiagnosisAssessment {
+  clinicalSummary: string;
+  triage: DiagnosisTriage;
+  uncertaintyNote: string;
+  likelyStage?: string;
+  differentials: DiagnosisDifferential[];
+  recommendedTests: DiagnosisTestRecommendation[];
+  treatmentDirection: string;
+  citations: Citation[];
+}
+
+export interface DiagnosisRequest {
+  chiefComplaint: string;
+  symptoms: string;
+  duration: string;
+  age?: number;
+  sex?: string;
+  comorbidities?: string;
+  labs?: string;
+  imaging?: string;
+  additionalNotes?: string;
+  role: UserRole;
+  mode: ContentMode;
+  model?: string;
+}
+
 // === Upload ===
 
 export interface UploadProgressEvent {

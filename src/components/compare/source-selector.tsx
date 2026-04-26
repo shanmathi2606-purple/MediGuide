@@ -1,11 +1,11 @@
 'use client';
 
-const SOURCES = [
-  'NCCN Guidelines',
-  'ESMO Guidelines',
-  'Japanese Gastric Cancer Treatment Guidelines',
-  'WHO/IARC Publications',
-  'AJCC/TNM Staging Manual',
+const SOURCES: Array<{ label: string; value: string }> = [
+  { label: 'NCCN Guidelines', value: 'NCCN Gastric Cancer Guidelines' },
+  { label: 'ESMO Guidelines', value: 'ESMO Gastric Cancer Guidelines' },
+  { label: 'Japanese Gastric Cancer Treatment Guidelines', value: 'Japanese Gastric Cancer Treatment Guidelines' },
+  { label: 'WHO/IARC Publications', value: 'WHO Classification of Tumours: Digestive System' },
+  { label: 'AJCC/TNM Staging Manual', value: 'AJCC Cancer Staging Manual, 8th Edition' },
 ];
 
 interface SourceSelectorProps {
@@ -24,9 +24,9 @@ export function SourceSelector({ label, value, exclude, onChange }: SourceSelect
         onChange={(event) => onChange(event.target.value)}
         className="ui-control w-full px-4 py-3 text-sm"
       >
-        {SOURCES.filter((source) => source !== exclude).map((source) => (
-          <option key={source} value={source}>
-            {source}
+        {SOURCES.filter((source) => source.value !== exclude).map((source) => (
+          <option key={source.value} value={source.value}>
+            {source.label}
           </option>
         ))}
       </select>
