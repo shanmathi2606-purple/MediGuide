@@ -1,7 +1,8 @@
 export const runtime = 'nodejs';
 
 const FALLBACK_MODELS = [
-  { id: 'arcee-ai/trinity-large-preview:free', name: 'Arcee Trinity Large', contextLength: 8192 },
+  { id: 'openai/gpt-oss-20b:free', name: 'OpenAI GPT-OSS 20B', contextLength: 131072 },
+  { id: 'arcee-ai/trinity-mini:free', name: 'Arcee Trinity Mini', contextLength: 8192 },
   { id: 'meta-llama/llama-3.1-8b-instruct:free', name: 'Llama 3.1 8B', contextLength: 131072 },
   { id: 'mistralai/mistral-7b-instruct:free', name: 'Mistral 7B', contextLength: 32768 },
   { id: 'google/gemma-2-9b-it:free', name: 'Gemma 2 9B', contextLength: 8192 },
@@ -23,12 +24,16 @@ export async function GET() {
   }
 
   try {
+    const controller = new AbortController();
+    const timeout = setTimeout(() => controller.abort(), 3500);
     const res = await fetch('https://openrouter.ai/api/v1/models', {
       headers: {
         'HTTP-Referer': 'http://localhost:3000',
-        'X-Title': 'GastroGuide AI',
+        'X-Title': 'MediGuide AI',
       },
-    });
+      signal: controller.signal,
+      cache: 'no-store',
+    }).finally(() => clearTimeout(timeout));
 
     if (!res.ok) throw new Error(`OpenRouter API error: ${res.status}`);
 

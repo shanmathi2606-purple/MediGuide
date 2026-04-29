@@ -2,7 +2,7 @@
 
 import { useEffect, useRef, useState, useSyncExternalStore } from 'react';
 import Link from 'next/link';
-import { usePathname, useRouter } from 'next/navigation';
+import { usePathname } from 'next/navigation';
 import { useTheme } from './theme-provider';
 import { motion } from 'framer-motion';
 import { gsap, ScrollTrigger } from '@/lib/gsap-init';
@@ -19,7 +19,6 @@ const NAV_LINKS = [
 ];
 
 export function Navbar() {
-  const router = useRouter();
   const pathname = usePathname();
   const { theme, toggleTheme } = useTheme();
   const [authEmail, setAuthEmail] = useState<string | null>(null);
@@ -55,8 +54,7 @@ export function Navbar() {
     await fetch('/api/auth/logout', { method: 'POST' });
     clearCurrentUserCache();
     setAuthEmail(null);
-    router.push('/login');
-    router.refresh();
+    window.location.assign('/login?reason=signed-out');
   }
 
   useEffect(() => {
@@ -109,7 +107,7 @@ export function Navbar() {
             <div className="absolute inset-0 rounded-lg opacity-0 group-hover:opacity-100 transition-opacity duration-300 bg-white/10" />
           </div>
           <span className="font-[family-name:var(--font-display)] font-semibold text-[var(--fg)] hidden sm:inline text-lg tracking-tight">
-            GastroGuide
+            MediGuide
           </span>
         </Link>
 
@@ -148,14 +146,22 @@ export function Navbar() {
 
           {authLoaded && (
             authEmail ? (
-              <button
-                type="button"
-                onClick={() => void logout()}
-                className="ml-2 rounded-xl border border-[var(--border)] px-2.5 py-1.5 text-[11px] font-medium text-[var(--fg-secondary)] transition hover:border-[var(--accent)]/40 hover:text-[var(--accent)] shrink-0"
-                title={authEmail}
-              >
-                Logout
-              </button>
+              <>
+                <span
+                  className="ml-2 hidden max-w-[220px] truncate rounded-xl border border-[var(--border)] bg-[var(--bg-secondary)] px-2.5 py-1.5 text-[11px] font-medium text-[var(--fg-secondary)] md:inline"
+                  title={authEmail}
+                >
+                  {authEmail}
+                </span>
+                <button
+                  type="button"
+                  onClick={() => void logout()}
+                  className="ml-2 rounded-xl border border-[var(--border)] px-2.5 py-1.5 text-[11px] font-medium text-[var(--fg-secondary)] transition hover:border-[var(--accent)]/40 hover:text-[var(--accent)] shrink-0"
+                  title={authEmail}
+                >
+                  Logout
+                </button>
+              </>
             ) : (
               <Link
                 href="/login"

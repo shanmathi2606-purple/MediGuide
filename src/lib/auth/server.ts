@@ -1,12 +1,8 @@
-import { cookies } from 'next/headers';
 import { redirect } from 'next/navigation';
-import { type AuthSession, SESSION_COOKIE_NAME, getSessionFromToken } from './session';
+import { type AuthSession } from './session';
+import { getServerSession } from './session-server';
 
-export async function getServerSession(): Promise<AuthSession | null> {
-  const cookieStore = await cookies();
-  const token = cookieStore.get(SESSION_COOKIE_NAME)?.value;
-  return getSessionFromToken(token);
-}
+export { getServerSession };
 
 export async function requireServerSession(): Promise<AuthSession> {
   const session = await getServerSession();

@@ -4,10 +4,11 @@ import { useRef, useState } from 'react';
 
 interface ChatInputProps {
   disabled?: boolean;
+  placeholder?: string;
   onSend: (message: string) => Promise<void> | void;
 }
 
-export function ChatInput({ disabled, onSend }: ChatInputProps) {
+export function ChatInput({ disabled, placeholder, onSend }: ChatInputProps) {
   const [value, setValue] = useState('');
   const textareaRef = useRef<HTMLTextAreaElement>(null);
 
@@ -43,7 +44,7 @@ export function ChatInput({ disabled, onSend }: ChatInputProps) {
             void submit();
           }
         }}
-        placeholder="Ask anything about gastric cancer guidelines..."
+        placeholder={placeholder ?? 'Ask about clinical guidelines...'}
         rows={1}
         className="chat-input-textarea min-w-0 flex-1 h-6 resize-none border-0 bg-transparent px-1 py-0 text-sm text-[var(--fg)] outline-none placeholder:text-[var(--fg-muted)] leading-6 appearance-none ring-0 focus:ring-0 focus:outline-none focus-visible:shadow-none"
         style={{ maxHeight: '160px' }}

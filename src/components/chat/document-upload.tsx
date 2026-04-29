@@ -1,6 +1,6 @@
 'use client';
 
-import { useCallback, useRef, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import type { UploadProgressEvent } from '@/types';
 
 interface DocumentUploadProps {
@@ -14,6 +14,16 @@ interface UploadedFile {
   chunks: number;
 }
 
+interface UploadMetadataForm {
+  source: string;
+  organization: string;
+  specialty: 'general' | 'gastric';
+  publisher: string;
+  guidelineType: string;
+  publicationDate: string;
+  evidenceLevel: string;
+}
+
 const STAGE_LABELS: Record<string, string> = {
   parsing: 'Parsing...',
   chunking: 'Chunking...',
@@ -23,6 +33,7 @@ const STAGE_LABELS: Record<string, string> = {
 };
 
 const MAX_FILE_SIZE = 20 * 1024 * 1024; // 20MB
+const UPLOAD_HISTORY_STORAGE_KEY = 'mediguide.uploadHistory.v1';
 
 export function DocumentUpload({ isOpen, onClose }: DocumentUploadProps) {
   const [isDragOver, setIsDragOver] = useState(false);
@@ -30,7 +41,68 @@ export function DocumentUpload({ isOpen, onClose }: DocumentUploadProps) {
   const [progress, setProgress] = useState<UploadProgressEvent | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [uploadedFiles, setUploadedFiles] = useState<UploadedFile[]>([]);
+  const [showAdvanced, setShowAdvanced] = useState(false);
+  const [metadata, setMetadata] = useState<UploadMetadataForm>({
+    source: '',
+    organization: '',
+    specialty: 'general',
+    publisher: '',
+    guidelineType: '',
+    publicationDate: '',
+    evidenceLevel: '',
+  });
+  const containerRef = useRef<HTMLDivElement>(null);
   const fileInputRef = useRef<HTMLInputElement>(null);
+  const [contentHeight, setContentHeight] = useState(0);
+
+  useEffect(() => {
+    if (!containerRef.current) return;
+
+    const updateHeight = () => {
+      if (!containerRef.current) return;
+      setContentHeight(containerRef.current.scrollHeight);
+    };
+
+    updateHeight();
+
+    const observer = new ResizeObserver(() => {
+      updateHeight();
+    });
+
+    observer.observe(containerRef.current);
+    return () => observer.disconnect();
+  }, [isOpen, showAdvanced, uploading, progress, error, uploadedFiles.length]);
+
+  useEffect(() => {
+    try {
+      const raw = window.localStorage.getItem(UPLOAD_HISTORY_STORAGE_KEY);
+      if (!raw) return;
+      const parsed = JSON.parse(raw) as unknown;
+      if (!Array.isArray(parsed)) return;
+
+      const restored = parsed
+        .filter((entry): entry is UploadedFile =>
+          typeof entry === 'object' &&
+          entry !== null &&
+          typeof (entry as UploadedFile).name === 'string' &&
+          typeof (entry as UploadedFile).documentId === 'string' &&
+          typeof (entry as UploadedFile).chunks === 'number',
+        )
+        .slice(0, 30);
+
+      setUploadedFiles(restored);
+    } catch {
+      // Ignore malformed local history.
+    }
+  }, []);
+
+  useEffect(() => {
+    try {
+      window.localStorage.setItem(UPLOAD_HISTORY_STORAGE_KEY, JSON.stringify(uploadedFiles.slice(0, 30)));
+    } catch {
+      // Ignore storage failures.
+    }
+  }, [uploadedFiles]);
 
   const resetState = () => {
     setProgress(null);
@@ -55,6 +127,20 @@ export function DocumentUpload({ isOpen, onClose }: DocumentUploadProps) {
     try {
       const formData = new FormData();
       formData.append('file', file);
+      const source = metadata.source.trim();
+      const organization = metadata.organization.trim();
+      const publisher = metadata.publisher.trim();
+      const guidelineType = metadata.guidelineType.trim();
+      const publicationDate = metadata.publicationDate.trim();
+      const evidenceLevel = metadata.evidenceLevel.trim();
+
+      if (source) formData.append('source', source);
+      if (organization) formData.append('organization', organization);
+      if (publisher) formData.append('publisher', publisher);
+      if (guidelineType) formData.append('guidelineType', guidelineType);
+      if (publicationDate) formData.append('publicationDate', publicationDate);
+      if (evidenceLevel) formData.append('evidenceLevel', evidenceLevel);
+      formData.append('specialty', metadata.specialty);
 
       const response = await fetch('/api/upload', {
         method: 'POST',
@@ -92,14 +178,15 @@ export function DocumentUpload({ isOpen, onClose }: DocumentUploadProps) {
             }
 
             if (event.stage === 'complete') {
-              setUploadedFiles((prev) => [
-                ...prev,
-                {
+              setUploadedFiles((prev) => {
+                const nextEntry: UploadedFile = {
                   name: file.name,
                   documentId: event.documentId || '',
                   chunks: event.chunks || 0,
-                },
-              ]);
+                };
+                const deduped = prev.filter((entry) => entry.documentId !== nextEntry.documentId);
+                return [nextEntry, ...deduped].slice(0, 30);
+              });
               // Auto-close after 2 seconds
               setTimeout(() => {
                 onClose();
@@ -117,7 +204,7 @@ export function DocumentUpload({ isOpen, onClose }: DocumentUploadProps) {
     } finally {
       setUploading(false);
     }
-  }, [onClose]);
+  }, [metadata, onClose]);
 
   const handleDrop = useCallback(
     (e: React.DragEvent) => {
@@ -158,11 +245,12 @@ export function DocumentUpload({ isOpen, onClose }: DocumentUploadProps) {
     <div
       className="overflow-hidden transition-all duration-300 ease-in-out"
       style={{
-        maxHeight: isOpen ? '500px' : '0px',
+        maxHeight: isOpen ? `${contentHeight}px` : '0px',
         opacity: isOpen ? 1 : 0,
       }}
     >
       <div
+        ref={containerRef}
         className="rounded-xl border border-[var(--border)] p-4 mb-4"
         style={{ background: 'var(--bg-card)' }}
       >
@@ -184,6 +272,80 @@ export function DocumentUpload({ isOpen, onClose }: DocumentUploadProps) {
             </svg>
           </button>
         </div>
+
+        <div className="mb-3 rounded-lg border border-[var(--border)] bg-[var(--bg-secondary)] px-3 py-2">
+          <p className="text-[10px] text-[var(--fg-muted)]">
+            Uploads are indexed into the shared medical guideline corpus.
+          </p>
+        </div>
+
+        <div className="mb-3 grid gap-2">
+          <input
+            type="text"
+            value={metadata.source}
+            onChange={(event) => setMetadata((prev) => ({ ...prev, source: event.target.value }))}
+            placeholder="Source name (optional)"
+            className="ui-control w-full px-3 py-2 text-xs"
+          />
+          <button
+            type="button"
+            onClick={() => setShowAdvanced((prev) => !prev)}
+            className="flex w-fit items-center gap-2 rounded-lg border border-[var(--border)] px-3 py-1.5 text-xs text-[var(--fg-secondary)] transition hover:border-[var(--accent)] hover:text-[var(--accent)]"
+          >
+            <span>{showAdvanced ? 'Hide' : 'Show'} advanced metadata</span>
+            <svg className={`h-3 w-3 transition-transform ${showAdvanced ? 'rotate-180' : ''}`} viewBox="0 0 20 20" fill="currentColor" aria-hidden="true">
+              <path fillRule="evenodd" d="M5.23 7.21a.75.75 0 011.06.02L10 11.168l3.71-3.94a.75.75 0 111.08 1.04l-4.25 4.5a.75.75 0 01-1.08 0l-4.25-4.5a.75.75 0 01.02-1.06z" clipRule="evenodd" />
+            </svg>
+          </button>
+        </div>
+
+        {showAdvanced ? (
+          <div className="mb-3 grid gap-2 sm:grid-cols-2">
+            <input
+              type="text"
+              value={metadata.organization}
+              onChange={(event) => setMetadata((prev) => ({ ...prev, organization: event.target.value }))}
+              placeholder="Organization (optional)"
+              className="ui-control w-full px-3 py-2 text-xs"
+            />
+            <input
+              type="text"
+              value={metadata.publisher}
+              onChange={(event) => setMetadata((prev) => ({ ...prev, publisher: event.target.value }))}
+              placeholder="Publisher (optional)"
+              className="ui-control w-full px-3 py-2 text-xs"
+            />
+            <input
+              type="text"
+              value={metadata.guidelineType}
+              onChange={(event) => setMetadata((prev) => ({ ...prev, guidelineType: event.target.value }))}
+              placeholder="Guideline type (optional)"
+              className="ui-control w-full px-3 py-2 text-xs"
+            />
+            <select
+              value={metadata.specialty}
+              onChange={(event) => setMetadata((prev) => ({ ...prev, specialty: event.target.value as 'general' | 'gastric' }))}
+              className="ui-control w-full px-3 py-2 text-xs"
+            >
+              <option value="general">General</option>
+              <option value="gastric">Gastric</option>
+            </select>
+            <input
+              type="text"
+              value={metadata.publicationDate}
+              onChange={(event) => setMetadata((prev) => ({ ...prev, publicationDate: event.target.value }))}
+              placeholder="Publication date (optional, YYYY-MM-DD)"
+              className="ui-control w-full px-3 py-2 text-xs"
+            />
+            <input
+              type="text"
+              value={metadata.evidenceLevel}
+              onChange={(event) => setMetadata((prev) => ({ ...prev, evidenceLevel: event.target.value }))}
+              placeholder="Evidence level (optional)"
+              className="ui-control w-full px-3 py-2 text-xs"
+            />
+          </div>
+        ) : null}
 
         {/* Drop zone */}
         {!uploading && !progress && (

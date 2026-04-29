@@ -1,4 +1,4 @@
-import { getServerSession } from '@/lib/auth/server';
+import { getServerSession } from '@/lib/auth/session-server';
 
 export const runtime = 'nodejs';
 

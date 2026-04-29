@@ -38,18 +38,38 @@ function matchesStrategy(node: PathwayNode, selectedStrategy?: string) {
 
 export function PathwayFlow({ pathway, onSelectNode, selectedStrategy }: PathwayFlowProps) {
   const nodes = useMemo<Node<FlowNodeData>[]>(
-    () =>
-      pathway.nodes.map((node, index) => ({
+    () => {
+      const columnGap = 380;
+      const rowGap = 230;
+      const baseX = 40;
+      const baseY = 30;
+      const total = pathway.nodes.length;
+
+      return pathway.nodes.map((node, index) => ({
         id: node.id,
-        position: { x: (index % 2) * 320, y: index * 130 },
+        // Compact two-column ordered grid:
+        // 1: top-left, 2: top-right, 3: next row left, 4: next row right, etc.
+        position: {
+          x: baseX + (index % 2) * columnGap,
+          y: baseY + Math.floor(index / 2) * rowGap,
+        },
         type: 'pathwayNode',
         data: {
           ...node,
+          stepIndex: index + 1,
+          totalSteps: total,
+          flowDirection:
+            index === total - 1
+              ? null
+              : index % 2 === 0
+                ? 'right'
+                : 'down',
           selectedStrategy,
           strategyMatch: matchesStrategy(node, selectedStrategy),
         } as FlowNodeData,
         draggable: false,
-      })),
+      }));
+    },
     [pathway.nodes, selectedStrategy],
   );
 
@@ -59,19 +79,19 @@ export function PathwayFlow({ pathway, onSelectNode, selectedStrategy }: Pathway
         id: edge.id,
         source: edge.source,
         target: edge.target,
-        label: edge.label || edge.condition,
-        animated: true,
+        animated: false,
         markerEnd: { type: MarkerType.ArrowClosed },
         style: {
-          strokeWidth: 2,
+          strokeWidth: 1.2,
           stroke:
             selectedStrategy &&
             nodes.find((node) => node.id === edge.source)?.data.strategyMatch &&
             nodes.find((node) => node.id === edge.target)?.data.strategyMatch
-              ? 'var(--accent)'
-              : 'var(--line-strong)',
+              ? 'color-mix(in srgb, var(--accent) 60%, var(--line-strong))'
+              : 'color-mix(in srgb, var(--line-strong) 70%, transparent)',
+          strokeDasharray: '4 5',
+          opacity: 0.5,
         },
-        labelStyle: { fill: 'var(--fg-muted)', fontWeight: 600 },
       })),
     [nodes, pathway.edges, selectedStrategy],
   );
@@ -84,6 +104,7 @@ export function PathwayFlow({ pathway, onSelectNode, selectedStrategy }: Pathway
     <div className="h-[min(620px,68vh)] overflow-hidden rounded-2xl border border-[var(--border)] bg-[var(--bg-card)] shadow-[var(--shadow-glow)]">
       <ReactFlow
         fitView
+        fitViewOptions={{ padding: 0.12, minZoom: 0.45, maxZoom: 1.2 }}
         nodes={nodes}
         edges={edges}
         nodeTypes={nodeTypes}

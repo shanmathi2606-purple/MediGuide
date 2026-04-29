@@ -19,11 +19,43 @@ export function chunkDocument(text: string, metadata: ChunkMetadata, options: Ch
   let currentContent = '';
   let chunkIndex = 0;
 
+  const pushChunk = (content: string) => {
+    const trimmed = content.trim();
+    if (!trimmed) return;
+    chunks.push({ id: generateId(metadata, chunkIndex), content: trimmed, metadata });
+    chunkIndex++;
+  };
+
+  const splitOversizedBlock = (block: string): string[] => {
+    const parts: string[] = [];
+    let cursor = 0;
+    while (cursor < block.length) {
+      const end = Math.min(block.length, cursor + maxChars);
+      const piece = block.slice(cursor, end);
+      if (piece.trim()) parts.push(piece);
+      if (end >= block.length) break;
+      cursor = Math.max(0, end - overlapChars);
+    }
+    return parts;
+  };
+
   for (const para of paragraphs) {
+    if (para.length > maxChars) {
+      if (currentContent.trim().length > 0) {
+        pushChunk(currentContent);
+        currentContent = '';
+      }
+
+      const splitBlocks = splitOversizedBlock(para);
+      for (const block of splitBlocks) {
+        pushChunk(block);
+      }
+      continue;
+    }
+
     const combined = currentContent ? currentContent + '\n\n' + para : para;
     if (combined.length > maxChars && currentContent.length > 0) {
-      chunks.push({ id: generateId(metadata, chunkIndex), content: currentContent.trim(), metadata });
-      chunkIndex++;
+      pushChunk(currentContent);
       const overlapStart = Math.max(0, currentContent.length - overlapChars);
       currentContent = currentContent.slice(overlapStart) + '\n\n' + para;
     } else {
@@ -32,7 +64,7 @@ export function chunkDocument(text: string, metadata: ChunkMetadata, options: Ch
   }
 
   if (currentContent.trim().length > 0) {
-    chunks.push({ id: generateId(metadata, chunkIndex), content: currentContent.trim(), metadata });
+    pushChunk(currentContent);
   }
   return chunks;
 }

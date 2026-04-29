@@ -47,7 +47,18 @@ class TokenBucket {
   }
 }
 
-export const geminiRateLimiter = new TokenBucket(10, 2);
+function envNumber(name: string): number | undefined {
+  const raw = process.env[name];
+  if (!raw) return undefined;
+  const parsed = Number(raw);
+  return Number.isFinite(parsed) ? parsed : undefined;
+}
+
+const embedRpm = Math.max(1, envNumber('GEMINI_EMBED_RPM') ?? 20);
+const embedBurst = Math.max(1, Math.floor(envNumber('GEMINI_EMBED_BURST') ?? 1));
+const embedRefillPerSecond = embedRpm / 60;
+
+export const geminiRateLimiter = new TokenBucket(embedBurst, embedRefillPerSecond);
 
 export async function withRateLimit<T>(fn: () => Promise<T>): Promise<T> {
   await geminiRateLimiter.acquire();

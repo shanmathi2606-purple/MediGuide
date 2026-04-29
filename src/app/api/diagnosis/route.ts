@@ -1,15 +1,15 @@
 import { NextRequest } from 'next/server';
-import { queryDocuments } from '@/lib/chroma';
-import { embedText, generateDiagnosis, rerankChunks } from '@/lib/gemini';
+import { generateDiagnosis } from '@/lib/gemini';
 import { requireApiSession } from '@/lib/auth/api';
 import { buildCitationContext, buildSystemPrompt, extractCitationsFromChunks } from '@/lib/prompts';
+import { getSpecialtyConfig, normalizeSpecialty } from '@/lib/specialties';
+import { retrieveGroundedChunks } from '@/lib/retrieval';
 import type {
   Citation,
   DiagnosisAssessment,
   DiagnosisDifferential,
   DiagnosisRequest,
   DiagnosisTestRecommendation,
-  RankedChunk,
 } from '@/types';
 
 export const runtime = 'nodejs';
@@ -24,8 +24,14 @@ type DiagnosisModelShape = {
   treatmentDirection?: unknown;
 };
 
-const GASTRIC_RELEVANCE_PATTERN =
-  /\b(gastric|stomach|gastrect|adenocarcinoma|h\.\s*pylori|her2|tnm|ajcc|lymphadenectomy|jgca)\b/i;
+type PatientProfile = {
+  age?: number;
+  sex?: string;
+  text: string;
+  isChild: boolean;
+  isAdult: boolean;
+  likelyPregnancyContext: boolean;
+};
 
 function clampConfidence(value: unknown): number {
   const num = Number(value);
@@ -54,6 +60,150 @@ function normalizeCitationIds(candidate: unknown, citations: Citation[]): number
   return citations.length > 0 ? [citations[0].id] : [];
 }
 
+function normalizeTextForCompare(value: string): string {
+  return value
+    .toLowerCase()
+    .replace(/[^a-z0-9\s]/g, ' ')
+    .replace(/\s+/g, ' ')
+    .trim();
+}
+
+function tokenSet(value: string): Set<string> {
+  return new Set(
+    normalizeTextForCompare(value)
+      .split(' ')
+      .filter((token) => token.length >= 4),
+  );
+}
+
+function jaccard(a: Set<string>, b: Set<string>): number {
+  if (a.size === 0 || b.size === 0) return 0;
+  let intersection = 0;
+  for (const value of a) {
+    if (b.has(value)) intersection++;
+  }
+  const union = a.size + b.size - intersection;
+  return union > 0 ? intersection / union : 0;
+}
+
+function buildPatientProfile(input: DiagnosisRequest): PatientProfile {
+  const text = [
+    input.chiefComplaint,
+    input.symptoms,
+    input.additionalNotes ?? '',
+    input.comorbidities ?? '',
+    input.labs ?? '',
+  ]
+    .join(' ')
+    .toLowerCase();
+
+  const age = typeof input.age === 'number' && Number.isFinite(input.age) ? input.age : undefined;
+  const sex = (input.sex ?? '').toLowerCase();
+  const likelyPregnancyContext =
+    /(pregnan|postpartum|recently pregnant|antenatal|postnatal|gestation)/.test(text) ||
+    /(pregnan|postpartum|recently pregnant|antenatal|postnatal|gestation)/.test(sex);
+
+  return {
+    age,
+    sex,
+    text,
+    isChild: typeof age === 'number' ? age < 16 : false,
+    isAdult: typeof age === 'number' ? age >= 16 : false,
+    likelyPregnancyContext,
+  };
+}
+
+function scoreCohortCompatibility(sourceText: string, profile: PatientProfile): number {
+  const source = sourceText.toLowerCase();
+  let score = 0;
+
+  if (profile.isAdult && source.includes('under 16')) score -= 4;
+  if (profile.isChild && source.includes('aged 16 or over')) score -= 4;
+  if (profile.isAdult && source.includes('under 5')) score -= 5;
+
+  const mentionsPregnancy = source.includes('pregnant') || source.includes('recently pregnant');
+  if (!profile.likelyPregnancyContext && mentionsPregnancy) score -= 8;
+  if (profile.likelyPregnancyContext && mentionsPregnancy) score += 4;
+
+  if (profile.isAdult && source.includes('aged 16 or over')) score += 2;
+  if (profile.isChild && source.includes('under 16')) score += 2;
+
+  return score;
+}
+
+function prioritizeCohortRelevantChunks(chunks: RankedChunk[], input: DiagnosisRequest): RankedChunk[] {
+  const profile = buildPatientProfile(input);
+  return [...chunks].sort((a, b) => {
+    const sourceA = `${a.metadata.source} ${a.metadata.section}`;
+    const sourceB = `${b.metadata.source} ${b.metadata.section}`;
+    const cohortA = scoreCohortCompatibility(sourceA, profile);
+    const cohortB = scoreCohortCompatibility(sourceB, profile);
+    if (cohortA !== cohortB) return cohortB - cohortA;
+    return b.score - a.score;
+  });
+}
+
+function dedupeDifferentials(rows: DiagnosisDifferential[]): DiagnosisDifferential[] {
+  const deduped: DiagnosisDifferential[] = [];
+  for (const row of rows) {
+    const currentTokens = tokenSet(row.diagnosis);
+    const duplicateIndex = deduped.findIndex((existing) => {
+      const existingTokens = tokenSet(existing.diagnosis);
+      const overlap = jaccard(currentTokens, existingTokens);
+      const contains =
+        normalizeTextForCompare(existing.diagnosis).includes(normalizeTextForCompare(row.diagnosis)) ||
+        normalizeTextForCompare(row.diagnosis).includes(normalizeTextForCompare(existing.diagnosis));
+      return overlap >= 0.6 || contains;
+    });
+
+    if (duplicateIndex === -1) {
+      deduped.push(row);
+      continue;
+    }
+
+    if (row.confidence > deduped[duplicateIndex].confidence) {
+      deduped[duplicateIndex] = row;
+    }
+  }
+  return deduped.slice(0, 5);
+}
+
+function inferEmergencyFromClinicalInput(input: DiagnosisRequest): boolean {
+  const text = [input.chiefComplaint, input.symptoms, input.additionalNotes ?? '', input.labs ?? '']
+    .join(' ')
+    .toLowerCase();
+
+  const hasAdultShockMarkers =
+    /(hypotension|low blood pressure|bp\s*\d{2,3}\/\d{2,3}|confusion|altered mental|reduced urine|oliguria|rr\s*([2-9]\d))/i.test(
+      text,
+    );
+  const hasPediatricRedFlags =
+    /(mottled|ashen|blue skin|cap refill\s*[3-9]|drowsy|poor feeding|reduced wet diaper|non-blanching rash)/i.test(text);
+
+  const highFever = /(39(\.\d+)?\s?c|40(\.\d+)?\s?c|high fever)/i.test(text);
+  const age = typeof input.age === 'number' ? input.age : undefined;
+
+  if (age !== undefined && age < 16) {
+    return hasPediatricRedFlags || (highFever && /drowsy|poor feeding|reduced wet diaper/i.test(text));
+  }
+  return hasAdultShockMarkers;
+}
+
+function normalizeTriageWithSafety(input: DiagnosisRequest, triage: DiagnosisAssessment['triage']): DiagnosisAssessment['triage'] {
+  if (inferEmergencyFromClinicalInput(input)) return 'emergency';
+  return triage;
+}
+
+function sanitizeTreatmentDirection(input: DiagnosisRequest, value: string): string {
+  let text = value;
+  if (typeof input.age === 'number' && input.age >= 1) {
+    text = text
+      .replace(/for infants\s*<\s*3\s*months/gi, 'for age-appropriate pediatric pathways')
+      .replace(/for infants younger than 3 months/gi, 'for age-appropriate pediatric pathways');
+  }
+  return text.replace(/\s+/g, ' ').trim();
+}
+
 function normalizeDifferentials(candidate: unknown, citations: Citation[]): DiagnosisDifferential[] {
   const values = Array.isArray(candidate) ? candidate : [];
   const normalized = values
@@ -75,7 +225,7 @@ function normalizeDifferentials(candidate: unknown, citations: Citation[]): Diag
     .sort((a, b) => b.confidence - a.confidence)
     .slice(0, 5);
 
-  if (normalized.length > 0) return normalized;
+  if (normalized.length > 0) return dedupeDifferentials(normalized);
 
   return [
     {
@@ -132,10 +282,11 @@ function extractJson(text: string): DiagnosisModelShape {
   return JSON.parse(match[0]) as DiagnosisModelShape;
 }
 
-function normalizeAssessment(shape: DiagnosisModelShape, citations: Citation[]): DiagnosisAssessment {
+function normalizeAssessment(input: DiagnosisRequest, shape: DiagnosisModelShape, citations: Citation[]): DiagnosisAssessment {
   const triageRaw = typeof shape.triage === 'string' ? shape.triage.toLowerCase() : 'routine';
-  const triage: DiagnosisAssessment['triage'] =
+  const triageBase: DiagnosisAssessment['triage'] =
     triageRaw === 'emergency' || triageRaw === 'urgent' ? triageRaw : 'routine';
+  const triage = normalizeTriageWithSafety(input, triageBase);
 
   return {
     clinicalSummary:
@@ -152,7 +303,7 @@ function normalizeAssessment(shape: DiagnosisModelShape, citations: Citation[]):
     recommendedTests: normalizeTests(shape.recommendedTests, citations),
     treatmentDirection:
       typeof shape.treatmentDirection === 'string' && shape.treatmentDirection.trim()
-        ? shape.treatmentDirection.trim()
+        ? sanitizeTreatmentDirection(input, shape.treatmentDirection.trim())
         : 'Use confirmatory testing and staging to select the treatment pathway.',
     citations,
   };
@@ -175,20 +326,9 @@ function buildPatientSummary(input: DiagnosisRequest): string {
 }
 
 function buildRetrievalQuery(input: DiagnosisRequest): string {
-  return `diagnosis differential workup staging treatment guidance\n${buildPatientSummary(input)}`;
-}
-
-function isGastricRelevantChunk(chunk: RankedChunk): boolean {
-  const source = `${chunk.metadata.source} ${chunk.metadata.organization} ${chunk.metadata.section}`;
-  const sourceLower = source.toLowerCase();
-  const contentLower = chunk.content.toLowerCase();
-  const hasCoreGastricSignal =
-    GASTRIC_RELEVANCE_PATTERN.test(sourceLower) || GASTRIC_RELEVANCE_PATTERN.test(contentLower);
-  const hasGuidelineGastricPair =
-    (sourceLower.includes('nccn') || sourceLower.includes('esmo')) &&
-    (sourceLower.includes('gastric') || contentLower.includes('gastric') || contentLower.includes('stomach'));
-
-  return hasCoreGastricSignal || hasGuidelineGastricPair;
+  const specialty = normalizeSpecialty(input.specialty);
+  const specialtyConfig = getSpecialtyConfig(specialty);
+  return `diagnosis differential confirmatory tests treatment follow-up guidance ${specialtyConfig.webSearchPrefix}\n${buildPatientSummary(input)}`;
 }
 
 export async function POST(request: NextRequest) {
@@ -206,49 +346,31 @@ export async function POST(request: NextRequest) {
     }
 
     const retrievalQuery = buildRetrievalQuery(input);
-    const embedding = await embedText(retrievalQuery);
-    const chunks = await queryDocuments(embedding, 20);
+    const specialty = normalizeSpecialty(input.specialty);
+    const specialtyConfig = getSpecialtyConfig(specialty);
+    const scopedRankedInitial = await retrieveGroundedChunks({
+      query: retrievalQuery,
+      specialty,
+      topK: 10,
+      maxCandidates: 28,
+      minScore: 5,
+      requireSpecificEntityOverlap: false,
+    });
+    const scopedRanked = prioritizeCohortRelevantChunks(scopedRankedInitial, input);
 
-    if (chunks.length === 0) {
-      return Response.json(
-        { error: 'No cited source material found to build a diagnosis assessment.' },
-        { status: 404 },
-      );
-    }
-
-    let rankedChunks: RankedChunk[];
-    try {
-      const scores = await rerankChunks(
-        retrievalQuery,
-        chunks.map((chunk) => ({ id: chunk.id, content: chunk.content })),
-      );
-
-      rankedChunks = chunks
-        .map((chunk) => ({
-          ...chunk,
-          score: scores.find((score) => score.id === chunk.id)?.score ?? 5,
-        }))
-        .filter((chunk) => chunk.score >= 4)
-        .sort((a, b) => b.score - a.score)
-        .slice(0, 12);
-    } catch {
-      rankedChunks = chunks.map((chunk) => ({ ...chunk, score: 5 })).slice(0, 12);
-    }
-
-    const gastricRanked = rankedChunks.filter(isGastricRelevantChunk).slice(0, 8);
-    if (gastricRanked.length === 0) {
+    if (scopedRanked.length === 0) {
       return Response.json(
         {
           error:
-            'Retrieved context is not relevant to gastric cancer diagnosis. Upload or ingest gastric guideline sources, then retry.',
+            `Retrieved context is not relevant enough for ${specialtyConfig.label}. Upload or ingest matching guideline sources, then retry.`,
         },
         { status: 422 },
       );
     }
 
-    const context = buildCitationContext(gastricRanked);
-    const citations = extractCitationsFromChunks(gastricRanked);
-    const systemPrompt = `${buildSystemPrompt(input.role, input.mode)}
+    const context = buildCitationContext(scopedRanked);
+    const citations = extractCitationsFromChunks(scopedRanked);
+    const systemPrompt = `${buildSystemPrompt(input.role, input.mode, specialty)}
 
 You are now producing a structured diagnosis support assessment.
 - This is decision support, not a definitive diagnosis.
@@ -257,7 +379,7 @@ You are now producing a structured diagnosis support assessment.
 
     const raw = await generateDiagnosis(systemPrompt, context, buildPatientSummary(input), input.model);
     const parsed = extractJson(raw);
-    const assessment = normalizeAssessment(parsed, citations);
+    const assessment = normalizeAssessment(input, parsed, citations);
 
     return Response.json(assessment);
   } catch (error) {

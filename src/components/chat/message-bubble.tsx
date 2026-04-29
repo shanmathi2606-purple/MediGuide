@@ -69,7 +69,7 @@ export function MessageBubble({ message, onCitationClick, onActionClick }: Messa
         >
           G
         </div>
-        <span className="text-xs font-medium text-[var(--fg-muted)]">GastroGuide AI</span>
+        <span className="text-xs font-medium text-[var(--fg-muted)]">MediGuide AI</span>
         {message.citations?.length ? (
           <span className="text-[10px] text-[var(--accent)] opacity-60">
             {message.citations.length} source{message.citations.length > 1 ? 's' : ''}

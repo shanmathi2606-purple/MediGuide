@@ -11,7 +11,7 @@ const FEATURES = [
     href: '/chat',
     previewType: 'chat' as const,
     description:
-      'Question gastric cancer guidance in natural language and keep the answer attached to named sources, sections, and page context.',
+      'Question medical guidance in natural language and keep every answer attached to named sources, sections, and page context.',
   },
   {
     title: 'Compare Guideline Logic',
@@ -19,7 +19,7 @@ const FEATURES = [
     href: '/compare',
     previewType: 'compare' as const,
     description:
-      'Put NCCN, ESMO, and Japanese guidance beside each other so agreement, nuance, and divergence are visible immediately.',
+      'Put NICE and specialty guidelines beside each other so agreement, nuance, and divergence are visible immediately.',
   },
   {
     title: 'Run Diagnosis Assessment',
@@ -35,7 +35,7 @@ const FEATURES = [
     href: '/pathways',
     previewType: 'pathways' as const,
     description:
-      'Move through stage-based pathways like a guided instrument panel instead of reading fragmented PDFs in parallel.',
+      'Move through decision pathways like a guided instrument panel instead of reading fragmented PDFs in parallel.',
   },
   {
     title: 'Keep Local Insight',
@@ -64,8 +64,7 @@ function ChatPreview() {
         {/* Message bubble */}
         <div className="min-w-0 flex-1">
           <p className="text-[13px] leading-[1.65] text-[var(--fg-secondary)]">
-            &ldquo;The FLOT regimen is recommended as perioperative chemotherapy for
-            resectable gastric adenocarcinoma&hellip;&rdquo;{' '}
+            &ldquo;Guideline evidence supports depth-of-anaesthesia monitoring for selected operative workflows&hellip;&rdquo;{' '}
             <span className="ml-0.5 inline-flex gap-1 align-middle">
               <span className="rounded bg-[var(--accent)]/15 px-1.5 py-0.5 text-[10px] font-bold text-[var(--accent)]">1</span>
               <span className="rounded bg-[var(--accent2)]/15 px-1.5 py-0.5 text-[10px] font-bold text-[var(--accent2)]">2</span>
@@ -74,10 +73,10 @@ function ChatPreview() {
           {/* Source badges */}
           <div className="mt-3 flex flex-wrap gap-2">
             <span className="rounded-full border border-[var(--accent)]/20 bg-[var(--accent-soft)] px-2.5 py-1 text-[10px] font-semibold tracking-wide text-[var(--accent)]">
-              NCCN v2.2024
+              NICE HTG292
             </span>
             <span className="rounded-full border border-[var(--accent2)]/20 bg-[var(--accent2-soft)] px-2.5 py-1 text-[10px] font-semibold tracking-wide text-[var(--accent2)]">
-              ESMO 2023
+              NICE HTG607
             </span>
           </div>
         </div>
@@ -88,9 +87,9 @@ function ChatPreview() {
 
 function ComparePreview() {
   const cols = [
-    { guideline: 'NCCN', value: 'D2 recommended', color: 'var(--accent)' },
-    { guideline: 'ESMO', value: 'D2 standard', color: 'var(--accent2)' },
-    { guideline: 'JGCA', value: 'D2 mandatory', color: 'var(--amber)' },
+    { guideline: 'NICE-1', value: 'Recommend monitor use', color: 'var(--accent)' },
+    { guideline: 'NICE-2', value: 'Conditional adoption', color: 'var(--accent2)' },
+    { guideline: 'NICE-3', value: 'Use with safeguards', color: 'var(--amber)' },
   ];
   return (
     <div className="rounded-[1.5rem] border border-[var(--line-soft)] bg-[var(--bg-card)] p-5">
@@ -170,9 +169,9 @@ function PathwaysPreview() {
 
 function DiagnosisPreview() {
   const bars = [
-    { label: 'Gastric adenocarcinoma', value: 72, color: 'var(--accent)' },
-    { label: 'Peptic ulcer disease', value: 44, color: 'var(--accent2)' },
-    { label: 'Functional dyspepsia', value: 28, color: 'var(--amber)' },
+    { label: 'Primary diagnosis candidate', value: 72, color: 'var(--accent)' },
+    { label: 'Alternative differential', value: 44, color: 'var(--accent2)' },
+    { label: 'Lower-probability condition', value: 28, color: 'var(--amber)' },
   ];
 
   return (
@@ -202,7 +201,7 @@ function DiagnosisPreview() {
           Next test
         </p>
         <p className="mt-1 text-[11px] text-[var(--fg-secondary)]">
-          Endoscopy + biopsy with staging CT
+          Confirmatory testing + targeted follow-up imaging
         </p>
       </div>
     </div>
@@ -295,7 +294,7 @@ export function FeaturesGrid() {
             Product Surfaces
           </p>
           <h2 className="mt-5 font-[family-name:var(--font-display)] text-4xl font-semibold tracking-[-0.05em] text-[var(--fg)] md:text-6xl">
-            Five ways to explore gastric cancer guidance.
+            Five ways to explore medical guidance.
           </h2>
           <p className="mt-5 max-w-2xl text-base leading-8 text-[var(--fg-secondary)]">
             Ask cited clinical questions, compare major guidelines, trace treatment pathways, and

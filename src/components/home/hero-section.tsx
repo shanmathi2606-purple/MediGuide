@@ -4,7 +4,7 @@ import { useEffect, useRef } from 'react';
 import { useRouter } from 'next/navigation';
 import { gsap } from '@/lib/gsap-init';
 
-const TRUST_BADGES = ['NCCN', 'ESMO', 'JGCA', 'WHO', 'AJCC'];
+const TRUST_BADGES = ['NICE', 'NCCN', 'ESMO', 'WHO', 'AJCC'];
 
 const METRICS = [
   { value: '5', label: 'clinical bodies mapped' },
@@ -95,7 +95,7 @@ export function HeroSection() {
         <div className="hero-copy max-w-2xl">
           <div className="inline-flex items-center gap-2 rounded-full border border-[var(--line-strong)] bg-[var(--glass)] px-4 py-2 text-[11px] font-semibold uppercase tracking-[0.28em] text-[var(--accent)] shadow-[0_18px_45px_rgba(0,0,0,0.2)] backdrop-blur-xl">
             <span className="h-2 w-2 rounded-full bg-[var(--accent)] shadow-[0_0_18px_var(--accent-glow)]" />
-            Gastric Cancer Intelligence
+            Evidence-Grounded Medical AI
           </div>
 
           <h1 className="mt-8 max-w-3xl font-[family-name:var(--font-display)] text-5xl font-semibold leading-[0.92] tracking-[-0.05em] text-[var(--fg)] md:text-7xl">
@@ -104,7 +104,7 @@ export function HeroSection() {
           </h1>
 
           <p className="mt-7 max-w-xl text-base leading-8 text-[var(--fg-secondary)] md:text-lg">
-            GastroGuide AI turns dense gastric cancer guidance into a calm, explorable system:
+            MediGuide AI turns dense medical guidance into a calm, explorable system:
             cited answers, source comparisons, treatment pathways, and local insight without the
             chaos of a generic dashboard.
           </p>
@@ -232,15 +232,15 @@ export function HeroSection() {
                   </div>
                   <div className="mt-4 space-y-3">
                     <div className="rounded-[1.1rem] border border-[var(--line-soft)] bg-[var(--bg-card)] px-3 py-3">
-                      <div className="text-xs font-semibold text-[var(--fg)]">[1] NCCN Gastric Cancer</div>
+                      <div className="text-xs font-semibold text-[var(--fg)]">[1] NICE HTG292</div>
                       <p className="mt-1 text-xs leading-5 text-[var(--fg-muted)]">
-                        Stage-specific treatment guidance linked to the visible answer path.
+                        Monitoring guidance linked directly to the visible answer path.
                       </p>
                     </div>
                     <div className="rounded-[1.1rem] border border-[var(--line-soft)] bg-[var(--bg-card)] px-3 py-3">
-                      <div className="text-xs font-semibold text-[var(--fg)]">[2] ESMO Consensus</div>
+                      <div className="text-xs font-semibold text-[var(--fg)]">[2] NCCN Consensus</div>
                       <p className="mt-1 text-xs leading-5 text-[var(--fg-muted)]">
-                        Comparative recommendation surfaced next to the agreement signal.
+                        Cross-source recommendation surfaced next to the agreement signal.
                       </p>
                     </div>
                   </div>

@@ -1,58 +1,41 @@
 import { NextRequest } from 'next/server';
-import { generateComparison, embedText } from '@/lib/gemini';
-import { queryDocuments } from '@/lib/chroma';
+import { generateComparison } from '@/lib/gemini';
+import { getIndexedGuidelineOptions } from '@/lib/chroma';
 import { buildSystemPrompt } from '@/lib/prompts';
 import { requireApiSession } from '@/lib/auth/api';
+import { getAllCompareSources, getAllCompareTopics, normalizeSpecialty } from '@/lib/specialties';
+import { getSourceAliases } from '@/lib/guideline-sources';
+import { retrieveGroundedChunks } from '@/lib/retrieval';
 
-const SOURCE_ALIASES: Record<string, string[]> = {
-  'NCCN Gastric Cancer Guidelines': ['NCCN Gastric Cancer Guidelines', 'NCCN Guidelines'],
-  'NCCN Guidelines': ['NCCN Gastric Cancer Guidelines', 'NCCN Guidelines'],
-  'ESMO Gastric Cancer Guidelines': ['ESMO Gastric Cancer Guidelines', 'ESMO Guidelines'],
-  'ESMO Guidelines': ['ESMO Gastric Cancer Guidelines', 'ESMO Guidelines'],
-  'Japanese Gastric Cancer Treatment Guidelines': ['Japanese Gastric Cancer Treatment Guidelines'],
-  'WHO Classification of Tumours: Digestive System': [
-    'WHO Classification of Tumours: Digestive System',
-    'WHO Gastric Cancer Publications',
-    'WHO/IARC Publications',
-  ],
-  'WHO/IARC Publications': [
-    'WHO Classification of Tumours: Digestive System',
-    'WHO Gastric Cancer Publications',
-    'WHO/IARC Publications',
-  ],
-  'AJCC Cancer Staging Manual, 8th Edition': [
-    'AJCC Cancer Staging Manual, 8th Edition',
-    'AJCC Staging Manual',
-    'AJCC/TNM Staging Manual',
-  ],
-  'AJCC/TNM Staging Manual': [
-    'AJCC Cancer Staging Manual, 8th Edition',
-    'AJCC Staging Manual',
-    'AJCC/TNM Staging Manual',
-  ],
-};
+export async function GET(request: NextRequest) {
+  const auth = await requireApiSession();
+  if (auth.response) return auth.response;
 
-function getSourceAliases(source: string): string[] {
-  return SOURCE_ALIASES[source] ?? [source];
-}
+  try {
+    const specialtyParam = request.nextUrl.searchParams.get('specialty');
+    const specialty = specialtyParam ? normalizeSpecialty(specialtyParam) : undefined;
+    const indexed = await getIndexedGuidelineOptions({ specialty });
+    const fallbackSources = getAllCompareSources();
+    const fallbackTopics = getAllCompareTopics();
 
-async function queryBySourceAliases(embedding: number[], source: string, topK: number) {
-  const aliases = getSourceAliases(source);
-  const merged = new Map<string, Awaited<ReturnType<typeof queryDocuments>>[number]>();
+    const sources = indexed.sources.length > 0
+      ? indexed.sources.map((source) => ({ label: source.label, value: source.value, count: source.count }))
+      : fallbackSources.map((source) => ({ ...source, count: 0 }));
 
-  for (const alias of aliases) {
-    const chunks = await queryDocuments(embedding, topK, { source: alias });
-    for (const chunk of chunks) {
-      if (!merged.has(chunk.id)) {
-        merged.set(chunk.id, chunk);
-      }
-      if (merged.size >= topK) {
-        return Array.from(merged.values()).slice(0, topK);
-      }
-    }
+    const topics = indexed.topics.length > 0 ? indexed.topics : fallbackTopics;
+
+    return Response.json({
+      specialty: specialty ?? 'all',
+      sources,
+      topics,
+      indexedSourceCount: indexed.sources.length,
+      indexedTopicCount: indexed.topics.length,
+      scannedChunks: indexed.scanned,
+    });
+  } catch (err) {
+    console.error('Guideline options lookup failed:', err);
+    return Response.json({ error: err instanceof Error ? err.message : 'Failed to load options' }, { status: 500 });
   }
-
-  return Array.from(merged.values()).slice(0, topK);
 }
 
 export async function POST(request: NextRequest) {
@@ -60,35 +43,76 @@ export async function POST(request: NextRequest) {
     const auth = await requireApiSession();
     if (auth.response) return auth.response;
 
-    const { sourceA, sourceB, topic, role = 'doctor', mode = 'clinical' } = await request.json();
-    const embedding = await embedText(topic);
+    const { sourceA, sourceB, topic, role = 'doctor', mode = 'clinical', specialty } = await request.json();
+
+    if (!sourceA || !sourceB) {
+      return Response.json({ error: 'sourceA and sourceB are required.' }, { status: 400 });
+    }
+    if (sourceA === sourceB) {
+      return Response.json({ error: 'Choose two different sources to compare.' }, { status: 400 });
+    }
+
+    const normalizedTopic = typeof topic === 'string' ? topic.trim() : '';
+    const retrievalQuery = normalizedTopic || `${sourceA} ${sourceB} key recommendations and differences`;
+    const normalizedSpecialty = typeof specialty === 'string' ? normalizeSpecialty(specialty) : undefined;
+
     const [chunksA, chunksB] = await Promise.all([
-      queryBySourceAliases(embedding, sourceA, 6),
-      queryBySourceAliases(embedding, sourceB, 6),
+      retrieveGroundedChunks({
+        query: retrievalQuery,
+        sourceAliases: getSourceAliases(sourceA),
+        topK: 6,
+        strictSourceMatch: true,
+        specialty: normalizedSpecialty,
+        requireSpecificEntityOverlap: false,
+      }),
+      retrieveGroundedChunks({
+        query: retrievalQuery,
+        sourceAliases: getSourceAliases(sourceB),
+        topK: 6,
+        strictSourceMatch: true,
+        specialty: normalizedSpecialty,
+        requireSpecificEntityOverlap: false,
+      }),
     ]);
-    const contextA = chunksA.map((c) => c.content).join('\n\n');
-    const contextB = chunksB.map((c) => c.content).join('\n\n');
-    const systemPrompt = buildSystemPrompt(role, mode);
-    const comparison = await generateComparison(systemPrompt, contextA, contextB, topic, sourceA, sourceB);
+
+    if (chunksA.length === 0 || chunksB.length === 0) {
+      const missing = [
+        ...(chunksA.length === 0 ? [sourceA] : []),
+        ...(chunksB.length === 0 ? [sourceB] : []),
+      ];
+      return Response.json(
+        {
+          error: `No indexed chunks found for: ${missing.join(', ')}. Run seed/ingest for those sources and retry.`,
+        },
+        { status: 404 },
+      );
+    }
+
+    const contextA = chunksA.map((chunk) => chunk.content).join('\n\n');
+    const contextB = chunksB.map((chunk) => chunk.content).join('\n\n');
+    const systemPrompt = buildSystemPrompt(role, mode, normalizedSpecialty ?? 'general');
+    const comparisonTopic = normalizedTopic || 'overall guidance';
+    const comparison = await generateComparison(systemPrompt, contextA, contextB, comparisonTopic, sourceA, sourceB);
+
     return Response.json({
       comparison,
-      citationsA: chunksA.map((c, i) => ({
-        id: i + 1,
-        source: c.metadata.source || 'Unknown source',
-        page: c.metadata.page ?? 0,
-        section: c.metadata.section || 'Unknown section',
-        excerpt: (c.content || '').slice(0, 200),
-        evidenceGrade: c.metadata.evidenceGrade,
-        publicationDate: c.metadata.publicationDate,
+      citationsA: chunksA.map((chunk, index) => ({
+        id: index + 1,
+        source: chunk.metadata.source || 'Unknown source',
+        page: chunk.metadata.page ?? 0,
+        section: chunk.metadata.section || 'Unknown section',
+        excerpt: (chunk.content || '').slice(0, 200),
+        evidenceGrade: chunk.metadata.evidenceLevel || chunk.metadata.evidenceGrade,
+        publicationDate: chunk.metadata.publicationDate,
       })),
-      citationsB: chunksB.map((c, i) => ({
-        id: i + 1,
-        source: c.metadata.source || 'Unknown source',
-        page: c.metadata.page ?? 0,
-        section: c.metadata.section || 'Unknown section',
-        excerpt: (c.content || '').slice(0, 200),
-        evidenceGrade: c.metadata.evidenceGrade,
-        publicationDate: c.metadata.publicationDate,
+      citationsB: chunksB.map((chunk, index) => ({
+        id: index + 1,
+        source: chunk.metadata.source || 'Unknown source',
+        page: chunk.metadata.page ?? 0,
+        section: chunk.metadata.section || 'Unknown section',
+        excerpt: (chunk.content || '').slice(0, 200),
+        evidenceGrade: chunk.metadata.evidenceLevel || chunk.metadata.evidenceGrade,
+        publicationDate: chunk.metadata.publicationDate,
       })),
     });
   } catch (err) {
@@ -96,3 +120,4 @@ export async function POST(request: NextRequest) {
     return Response.json({ error: err instanceof Error ? err.message : 'Comparison failed' }, { status: 500 });
   }
 }
+

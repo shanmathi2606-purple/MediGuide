@@ -10,7 +10,8 @@ interface ModelSelectorProps {
 }
 
 const FALLBACK_MODELS: FreeModel[] = [
-  { id: 'arcee-ai/trinity-large-preview:free', name: 'Arcee Trinity Large', contextLength: 8192 },
+  { id: 'openai/gpt-oss-20b:free', name: 'OpenAI GPT-OSS 20B', contextLength: 131072 },
+  { id: 'arcee-ai/trinity-mini:free', name: 'Arcee Trinity Mini', contextLength: 8192 },
   { id: 'meta-llama/llama-3.1-8b-instruct:free', name: 'Llama 3.1 8B', contextLength: 131072 },
   { id: 'mistralai/mistral-7b-instruct:free', name: 'Mistral 7B', contextLength: 32768 },
   { id: 'google/gemma-2-9b-it:free', name: 'Gemma 2 9B', contextLength: 8192 },

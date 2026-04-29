@@ -15,7 +15,7 @@ export async function searchWeb(query: string, maxResults = 5): Promise<WebSearc
     const url = `https://html.duckduckgo.com/html/?q=${encodeURIComponent(query)}`;
     const res = await fetch(url, {
       headers: {
-        'User-Agent': 'Mozilla/5.0 (compatible; GastroGuideAI/1.0)',
+        'User-Agent': 'Mozilla/5.0 (compatible; MediGuideAI/1.0)',
       },
     });
 
