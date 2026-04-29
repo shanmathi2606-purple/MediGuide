@@ -8,7 +8,11 @@ export interface Citation {
   page: number;
   section: string;
   excerpt: string;
+  specialty?: Specialty;
+  publisher?: string;
+  guidelineType?: string;
   evidenceGrade?: string;
+  evidenceLevel?: string;
   publicationDate?: string;
 }
 
@@ -35,11 +39,13 @@ export interface StoredConversation {
 export type UserRole = 'doctor' | 'researcher' | 'student' | 'patient';
 export type ContentMode = 'clinical' | 'simplified';
 export type Theme = 'light' | 'dark';
+export type Specialty = 'gastric' | 'general';
 
 export interface UserPreferences {
   role: UserRole;
   mode: ContentMode;
   theme: Theme;
+  specialty: Specialty;
   selectedModel?: string;
   ragEnabled?: boolean;
 }
@@ -66,8 +72,12 @@ export interface ChunkMetadata {
   organization: string;
   page: number;
   section: string;
+  specialty?: Specialty;
+  publisher?: string;
+  guidelineType?: string;
   publicationDate?: string;
   evidenceGrade?: string;
+  evidenceLevel?: string;
 }
 
 export interface RankedChunk extends DocumentChunk {
@@ -114,6 +124,7 @@ export interface ComparisonRequest {
   sourceA: string;
   sourceB: string;
   topic: string;
+  specialty?: Specialty;
 }
 
 export interface ComparisonCell {
@@ -139,6 +150,7 @@ export interface ChatRequest {
   conversationHistory?: Pick<Message, 'role' | 'content'>[];
   role: UserRole;
   mode: ContentMode;
+  specialty?: Specialty;
   ragEnabled?: boolean;
   model?: string;
 }
@@ -199,6 +211,7 @@ export interface DiagnosisRequest {
   additionalNotes?: string;
   role: UserRole;
   mode: ContentMode;
+  specialty?: Specialty;
   model?: string;
 }
 

@@ -66,7 +66,7 @@ export function PDFDocument({ title, messages, citations, exportDate }: PDFDocum
   return (
     <Document>
       <Page size="A4" style={styles.page}>
-        <Text style={styles.title}>GastroGuide AI</Text>
+        <Text style={styles.title}>MediGuide AI</Text>
         <Text style={styles.subtitle}>
           {title} | Exported {exportDate}
         </Text>

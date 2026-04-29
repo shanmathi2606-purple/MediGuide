@@ -1,10 +1,11 @@
 /**
- * Seed ChromaDB with representative gastric cancer guideline content.
+ * Seed ChromaDB with representative gastric + general-medical guideline content.
  * Run with: npx tsx scripts/seed.ts
  */
 import { embedTexts } from '../src/lib/gemini';
 import { addDocuments, getCollectionCount } from '../src/lib/chroma';
 import type { DocumentChunk } from '../src/types';
+import { resolveGuidelineMetadata, toChunkMetadata } from '../src/lib/document-metadata';
 
 interface SeedEntry {
   content: string;
@@ -13,6 +14,22 @@ interface SeedEntry {
   section: string;
   page: number;
   evidenceGrade?: string;
+  evidenceLevel?: string;
+  publicationDate?: string;
+}
+
+function inferSpecialty(source: string): 'gastric' | 'general' {
+  const lower = source.toLowerCase();
+  if (lower.includes('nice') || lower.includes('htg') || lower.includes('ng')) return 'general';
+  return 'gastric';
+}
+
+function inferGuidelineType(source: string): string {
+  const lower = source.toLowerCase();
+  if (lower.includes('htg')) return 'health-technology-guidance';
+  if (lower.includes('ajcc')) return 'staging-manual';
+  if (lower.includes('who')) return 'reference-classification';
+  return 'clinical-guideline';
 }
 
 const SEED_DATA: SeedEntry[] = [
@@ -259,6 +276,116 @@ const SEED_DATA: SeedEntry[] = [
     section: 'Prognosis',
     page: 70,
   },
+
+  // —— NICE (general medical) ——
+  {
+    content:
+      'Children under 5 years with fever should be assessed using the traffic light framework for risk of serious illness. Red features require urgent emergency assessment, amber features need prompt clinical review, and green features can often be managed with safety-netting advice.',
+    source: 'NICE NG143 Fever in under 5s',
+    organization: 'NICE',
+    section: 'Risk Stratification',
+    page: 12,
+    evidenceLevel: 'Guideline Recommendation',
+  },
+  {
+    content:
+      'For fever in children under 5, antipyretics should not be used solely to reduce body temperature. Paracetamol or ibuprofen can be considered if the child appears distressed, and clinicians should advise against alternating both agents routinely.',
+    source: 'NICE NG143 Fever in under 5s',
+    organization: 'NICE',
+    section: 'Symptom Management',
+    page: 15,
+    evidenceLevel: 'Guideline Recommendation',
+  },
+  {
+    content:
+      'Adults with persistent elevated blood pressure should be confirmed with out-of-office measurements when possible. Management should integrate cardiovascular risk stratification, lifestyle modification, and pharmacologic treatment based on thresholds and risk profile.',
+    source: 'NICE NG136 Hypertension in adults',
+    organization: 'NICE',
+    section: 'Diagnosis and Treatment Thresholds',
+    page: 8,
+    evidenceLevel: 'Guideline Recommendation',
+  },
+  {
+    content:
+      'Chronic pain management should start with a person-centred assessment and shared decision making. Non-pharmacological options, function-focused goals, and regular review of benefit versus harm are central to long-term care planning.',
+    source: 'NICE NG193 Chronic pain (primary and secondary) in over 16s',
+    organization: 'NICE',
+    section: 'Care Planning',
+    page: 6,
+    evidenceLevel: 'Guideline Recommendation',
+  },
+  {
+    content:
+      'Shared decision making should be integrated across the care pathway. Clinicians should discuss options, benefits, harms, and uncertainty in a format patients can understand, then agree on a plan aligned to patient priorities and values.',
+    source: 'NICE NG197 Shared decision making',
+    organization: 'NICE',
+    section: 'Decision Process',
+    page: 4,
+    evidenceLevel: 'Guideline Recommendation',
+  },
+  {
+    content:
+      'Adults with generalized anxiety disorder should receive stepped care: initial psychoeducation and low-intensity interventions, then formal psychological therapies and medication when indicated, with review of response and adverse effects over time.',
+    source: 'NICE CG113 Generalised anxiety disorder and panic disorder in adults',
+    organization: 'NICE',
+    section: 'Stepped Care',
+    page: 10,
+    evidenceLevel: 'Guideline Recommendation',
+  },
+  {
+    content:
+      'When cancer is suspected, referrals should be based on symptom-pattern risk thresholds, including urgent suspected cancer pathways when risk is high. Safety-netting should be documented for non-urgent pathways to avoid delayed diagnosis.',
+    source: 'NICE NG12 Suspected cancer: recognition and referral',
+    organization: 'NICE',
+    section: 'Urgent Referral',
+    page: 7,
+    evidenceLevel: 'Guideline Recommendation',
+  },
+  {
+    content:
+      'Type 2 diabetes management should include individualized HbA1c targets, cardiovascular risk reduction, lifestyle interventions, and medication choices aligned with comorbidity profile, including kidney disease and heart failure considerations.',
+    source: 'NICE NG28 Type 2 diabetes in adults: management',
+    organization: 'NICE',
+    section: 'Treatment Goals',
+    page: 11,
+    evidenceLevel: 'Guideline Recommendation',
+  },
+  {
+    content:
+      'Asthma diagnosis in adults and children should combine clinical assessment with objective tests where possible. Ongoing management should use a stepwise inhaled therapy approach with review of control, adherence, and inhaler technique.',
+    source: 'NICE NG80 Asthma: diagnosis, monitoring and chronic asthma management',
+    organization: 'NICE',
+    section: 'Diagnosis and Stepwise Therapy',
+    page: 9,
+    evidenceLevel: 'Guideline Recommendation',
+  },
+  {
+    content:
+      'Chest pain assessment should rapidly stratify for acute coronary syndrome using history, ECG findings, and troponin testing pathways. Patients with high-risk features require urgent specialist assessment and treatment escalation.',
+    source: 'NICE CG95 Chest pain of recent onset',
+    organization: 'NICE',
+    section: 'Acute Risk Stratification',
+    page: 6,
+    evidenceLevel: 'Guideline Recommendation',
+  },
+  {
+    content:
+      'Sepsis recognition and early management pathways prioritize timely identification of high-risk clinical indicators, rapid escalation, and prompt antimicrobial treatment when severe infection is suspected.',
+    source: 'NICE NG51 Sepsis: recognition, diagnosis and early management',
+    organization: 'NICE',
+    section: 'Early Recognition',
+    page: 5,
+    evidenceLevel: 'Guideline Recommendation',
+  },
+  {
+    content:
+      'Antimicrobial stewardship should optimize prescribing decisions by matching agent choice, dose, route, and duration to likely pathogen and severity while reducing unnecessary broad-spectrum use and resistance pressure.',
+    source: 'NICE NG15 Antimicrobial stewardship',
+    organization: 'NICE',
+    section: 'Prescribing Principles',
+    page: 4,
+    evidenceLevel: 'Guideline Recommendation',
+  },
 ];
 
 function generateId(index: number): string {
@@ -268,17 +395,36 @@ function generateId(index: number): string {
 async function main() {
   console.log(`Seeding ChromaDB with ${SEED_DATA.length} guideline chunks...`);
 
-  const chunks: DocumentChunk[] = SEED_DATA.map((entry, i) => ({
-    id: generateId(i),
-    content: entry.content,
-    metadata: {
-      source: entry.source,
-      organization: entry.organization,
-      section: entry.section,
-      page: entry.page,
-      evidenceGrade: entry.evidenceGrade,
-    },
-  }));
+  const chunks: DocumentChunk[] = SEED_DATA.map((entry, i) => {
+    const resolved = resolveGuidelineMetadata({
+      filename: `${entry.source}.pdf`,
+      provided: {
+        source: entry.source,
+        organization: entry.organization,
+        specialty: inferSpecialty(entry.source),
+        publisher: entry.organization,
+        guidelineType: inferGuidelineType(entry.source),
+        publicationDate: entry.publicationDate,
+        evidenceLevel: entry.evidenceLevel ?? entry.evidenceGrade,
+      },
+      fallbackSpecialty: inferSpecialty(entry.source),
+    });
+
+    if (!resolved.metadata) {
+      throw new Error(`Invalid seed metadata for "${entry.source}": ${resolved.errors.join(', ')}`);
+    }
+
+    return {
+      id: generateId(i),
+      content: entry.content,
+      metadata: {
+        ...toChunkMetadata(resolved.metadata),
+        section: entry.section,
+        page: entry.page,
+        evidenceGrade: entry.evidenceGrade,
+      },
+    };
+  });
 
   console.log('Generating embeddings via Gemini...');
   const embeddings = await embedTexts(chunks.map((c) => c.content));

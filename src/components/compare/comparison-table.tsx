@@ -84,7 +84,11 @@ export function ComparisonTable({
         <div className="mt-5 flex flex-wrap gap-3">
           {[sourceA, sourceB].map((source) => {
             const stage = inferStageFromTopic(topic);
-            const href = `/pathways?strategy=${encodeURIComponent(source)}&topic=${encodeURIComponent(topic)}${stage ? `&stage=${encodeURIComponent(stage)}` : ''}`;
+            const params = new URLSearchParams();
+            params.set('strategy', source);
+            if (topic.trim().length > 0) params.set('topic', topic);
+            if (stage) params.set('stage', stage);
+            const href = `/pathways?${params.toString()}`;
             return (
               <button
                 key={source}

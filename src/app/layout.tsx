@@ -19,9 +19,9 @@ const outfit = Outfit({
 });
 
 export const metadata: Metadata = {
-  title: 'GastroGuide AI — Gastric Cancer Clinical Guidelines',
+  title: 'MediGuide AI - Clinical Guideline Intelligence',
   description:
-    'Evidence-based gastric cancer clinical guidelines Q&A powered by NCCN, ESMO, and Japanese guidelines.',
+    'Evidence-based clinical guideline Q&A and decision support across specialty source packs.',
 };
 
 export default function RootLayout({ children }: { children: React.ReactNode }) {

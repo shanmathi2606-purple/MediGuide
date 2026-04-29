@@ -9,8 +9,9 @@
     "lint": "eslint",
     "test": "vitest",
     "test:run": "vitest run",
-    "ingest": "npx tsx scripts/ingest.ts",
+    "ingest": "npx tsx --env-file=.env.local scripts/ingest.ts",
     "seed": "npx tsx --env-file=.env.local scripts/seed.ts",
+    "audit:retrieval": "npx tsx --env-file=.env.local scripts/retrieval-audit.ts",
     "chromadb": "docker compose up chromadb",
     "go": "concurrently -n chroma,next -c cyan,magenta \"npm run chromadb\" \"npm run dev\""
   },

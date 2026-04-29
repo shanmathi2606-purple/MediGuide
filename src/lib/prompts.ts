@@ -1,4 +1,5 @@
-import type { UserRole, ContentMode, RankedChunk, Citation } from '@/types';
+import type { UserRole, ContentMode, RankedChunk, Citation, Specialty } from '@/types';
+import { getSpecialtyConfig, normalizeSpecialty } from './specialties';
 
 const ROLE_LABELS: Record<UserRole, string> = {
   doctor: 'Doctor',
@@ -53,32 +54,61 @@ function buildCitationRules(): string {
 - If the context does not contain enough information, say so clearly and stop.
 - Never fabricate medical information or citations.
 - If treatment strategies are discussed, compare them explicitly when the context supports comparison.
-- If the user asks what to do next, present the answer as a stepwise pathway when the context supports it.`;
+- If the user asks what to do next, present the answer as a stepwise pathway when the context supports it.
+- If multiple sources disagree, state the disagreement explicitly and cite each source.
+- Do not merge conflicting recommendations into one statement without attribution.`;
 }
 
-export function buildSystemPrompt(role: UserRole, mode: ContentMode): string {
-  return `You are GastroGuide AI, a gastric cancer clinical guidelines assistant.
+function buildSpecialtyInstruction(specialty: Specialty): string {
+  if (specialty === 'gastric') {
+    return 'Scope focus: gastric oncology guidelines and related evidence-backed decision support.';
+  }
+
+  return `Scope focus: general medical guideline support.
+- Stay within the provided sources and avoid assuming oncology context unless explicitly present.
+- When the user asks a specialty-specific question, answer only if that specialty evidence appears in context.`;
+}
+
+export function buildSystemPrompt(
+  role: UserRole,
+  mode: ContentMode,
+  specialtyInput: Specialty = 'general',
+): string {
+  const specialty = normalizeSpecialty(specialtyInput);
+  const specialtyConfig = getSpecialtyConfig(specialty);
+  return `You are ${specialtyConfig.assistantName}, a clinical guidelines assistant.
 Audience level: ${ROLE_LABELS[role]}
 Mode: ${MODE_LABELS[mode]}
+Specialty profile: ${specialtyConfig.label}
 
 ${buildCitationRules()}
+${buildSpecialtyInstruction(specialty)}
 
 ${buildRoleInstructions(role, mode)}`;
 }
 
-export function buildWebPrompt(role: UserRole, mode: ContentMode, includeGuidelinePriority: boolean): string {
+export function buildWebPrompt(
+  role: UserRole,
+  mode: ContentMode,
+  includeGuidelinePriority: boolean,
+  specialtyInput: Specialty = 'general',
+): string {
+  const specialty = normalizeSpecialty(specialtyInput);
+  const specialtyConfig = getSpecialtyConfig(specialty);
   const priority = includeGuidelinePriority
     ? '- When curated guideline context and web search disagree, prefer the curated guideline context and note the discrepancy.'
     : '- Prefer authoritative medical sources and clearly say when the available web context is limited.';
 
-  return `You are GastroGuide AI, a gastric cancer clinical intelligence assistant.
+  return `You are ${specialtyConfig.assistantName}, a clinical intelligence assistant.
 Audience level: ${ROLE_LABELS[role]}
 Mode: ${MODE_LABELS[mode]}
+Specialty profile: ${specialtyConfig.label}
 
 You have been provided with cited context from guideline retrieval, web search, or both.
 
 ${buildCitationRules()}
 ${priority}
+${buildSpecialtyInstruction(specialty)}
 
 ${buildRoleInstructions(role, mode)}`;
 }
@@ -87,7 +117,11 @@ export function buildCitationContext(chunks: RankedChunk[]): string {
   return chunks
     .map((chunk, i) => {
       const m = chunk.metadata;
-      return `[${i + 1}] Source: ${m.source} | Page: ${m.page} | Section: ${m.section}${m.evidenceGrade ? ` | Evidence: ${m.evidenceGrade}` : ''}\n${chunk.content}`;
+      const evidence = m.evidenceLevel || m.evidenceGrade;
+      const published = m.publicationDate ? ` | Date: ${m.publicationDate}` : '';
+      const publisher = m.publisher ? ` | Publisher: ${m.publisher}` : '';
+      const guidelineType = m.guidelineType ? ` | Type: ${m.guidelineType}` : '';
+      return `[${i + 1}] Source: ${m.source} | Page: ${m.page} | Section: ${m.section}${publisher}${guidelineType}${published}${evidence ? ` | Evidence: ${evidence}` : ''}\n${chunk.content}`;
     })
     .join('\n\n');
 }
@@ -99,14 +133,27 @@ export function extractCitationsFromChunks(chunks: RankedChunk[]): Citation[] {
     page: chunk.metadata.page,
     section: chunk.metadata.section,
     excerpt: chunk.content.slice(0, 200),
-    evidenceGrade: chunk.metadata.evidenceGrade,
+    specialty: chunk.metadata.specialty,
+    publisher: chunk.metadata.publisher,
+    guidelineType: chunk.metadata.guidelineType,
+    evidenceGrade: chunk.metadata.evidenceLevel || chunk.metadata.evidenceGrade,
+    evidenceLevel: chunk.metadata.evidenceLevel,
     publicationDate: chunk.metadata.publicationDate,
   }));
 }
 
-export const NON_RAG_SYSTEM_PROMPT = `You are GastroGuide AI answering from general medical knowledge only.
+export function buildNonRagSystemPrompt(specialtyInput: Specialty = 'general'): string {
+  const specialty = normalizeSpecialty(specialtyInput);
+  const specialtyLabel =
+    specialty === 'gastric' ? 'gastric oncology clinical guidance' : 'general medical guideline support';
+
+  return `You are a clinical assistant answering from general medical knowledge only.
 You do NOT have access to any clinical guideline documents.
 Answer based on your training data. Be transparent about uncertainty.
 Do NOT fabricate citations or reference numbers. If unsure, say so clearly.
 
-You are still a gastric cancer specialist — provide accurate, helpful information, but acknowledge that your answers are from general knowledge and may not reflect the latest guideline updates.`;
+Current scope requested by user: ${specialtyLabel}.
+Provide accurate, helpful information, but acknowledge that your answers are from general knowledge and may not reflect the latest guideline updates.`;
+}
+
+export const NON_RAG_SYSTEM_PROMPT = buildNonRagSystemPrompt('general');

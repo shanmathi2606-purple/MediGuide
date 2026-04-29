@@ -25,6 +25,8 @@ function getEmbeddingModel() {
 }
 
 export async function embedText(text: string): Promise<number[]> {
+  const retries = Math.max(1, Number(process.env.EMBED_RETRIES ?? 8));
+  const baseDelayMs = Math.max(250, Number(process.env.EMBED_RETRY_BASE_MS ?? 5000));
   return withRateLimit(() => withRetry(async () => {
     const result = await getEmbeddingModel().embedContent(text);
     const values = result.embedding?.values;
@@ -32,16 +34,22 @@ export async function embedText(text: string): Promise<number[]> {
       throw new Error('Embedding API returned no vector values.');
     }
     return values;
-  }, 3));
+  }, retries, baseDelayMs));
 }
 
 export async function embedTexts(texts: string[]): Promise<number[][]> {
   const batchSize = 100;
+  const interRequestDelayMs = Number(process.env.EMBED_REQUEST_DELAY_MS ?? 1200);
   const allEmbeddings: number[][] = [];
   for (let i = 0; i < texts.length; i += batchSize) {
     const batch = texts.slice(i, i + batchSize);
-    const embeddings = await Promise.all(batch.map((t) => embedText(t)));
-    allEmbeddings.push(...embeddings);
+    for (const text of batch) {
+      const embedding = await embedText(text);
+      allEmbeddings.push(embedding);
+      if (interRequestDelayMs > 0) {
+        await new Promise((resolve) => setTimeout(resolve, interRequestDelayMs));
+      }
+    }
   }
   return allEmbeddings;
 }
@@ -57,7 +65,7 @@ function getOpenRouterApiKey(): string {
 }
 
 const OPENROUTER_BASE = 'https://openrouter.ai/api/v1';
-// const CHAT_MODEL = process.env.OPENROUTER_CHAT_MODEL?.trim() || 'arcee-ai/trinity-large-preview:free';
+// const CHAT_MODEL = process.env.OPENROUTER_CHAT_MODEL?.trim() || 'arcee-ai/trinity-mini:free';
 const CHAT_MODEL = process.env.OPENROUTER_CHAT_MODEL?.trim() || 'openai/gpt-oss-20b:free';
 
 function providerBlocksSystemInstruction(errorText: string): boolean {
@@ -129,7 +137,7 @@ async function openRouterChat(
     'Authorization': `Bearer ${getOpenRouterApiKey()}`,
     'Content-Type': 'application/json',
     'HTTP-Referer': 'http://localhost:3000',
-    'X-Title': 'GastroGuide AI',
+    'X-Title': 'MediGuide AI',
   };
   const selectedModel = model || CHAT_MODEL;
   let payloadMessages = messages;
@@ -259,11 +267,81 @@ export async function generatePathway(
   stage: string,
   topic?: string,
   strategy?: string,
+  options?: {
+    stageLabel?: string;
+    pathwayKind?: 'pathway' | 'workflow';
+  },
 ): Promise<string> {
-  const prompt = `Build a gastric cancer treatment pathway as JSON.
+  function normalizeLabel(value: string): string {
+    return value.trim().toLowerCase();
+  }
 
-Stage: ${stage}
-Topic focus: ${topic || 'general stage management'}
+  function buildStageSpecificRules(stageLabelValue: string): string {
+    const label = normalizeLabel(stageLabelValue);
+
+    if (label === 'assessment') {
+      return `SECTION ROLE (Assessment) — STRICT:
+- Include ONLY initial evaluation content: focused history, physical exam findings, and baseline labs.
+- Keep this as high-level intake and risk evaluation.
+- Exclude treatment decisions, chemotherapy/surgery selection, and advanced biomarker decision trees.
+- Exclude definitive staging/treatment planning language except basic "needs staging workup" mention if cited.`;
+    }
+
+    if (label === 'differential') {
+      return `SECTION ROLE (Differential) — STRICT:
+- This section must represent true diagnostic differentials (possible conditions), not management workflow.
+- Include multiple plausible diagnostic candidates supported by the retrieved context and patient/problem framing.
+- Exclude treatment steps, regimen names, and chemotherapy references.
+- Exclude procedural staging logic except brief rationale-level differentiation if cited.`;
+    }
+
+    if (label === 'confirmatory tests') {
+      return `SECTION ROLE (Confirmatory Tests) — STRICT:
+- Focus ONLY on tests that confirm or refine diagnosis.
+- Include confirmatory diagnostics relevant to the retrieved context (for example biopsy/histopathology, culture, PCR, serology, targeted blood tests, imaging confirmation, functional tests, or formal diagnostic criteria).
+- For biomarker workflows, include test-interpretation logic only when present in context (for example IHC tiers and reflex confirmatory assays).
+- Exclude treatment recommendations unless directly tied to interpreting a test outcome.`;
+    }
+
+    if (label === 'treatment plan') {
+      return `SECTION ROLE (Treatment Plan) — STRICT:
+- Include treatment strategy content only: surgery, perioperative/systemic therapy, and surveillance/follow-up.
+- Separate early/localized vs advanced/metastatic pathways when supported by context.
+- Avoid mixing first-line localized intent and metastatic intent into one undifferentiated step.
+- Keep eligibility language precise and evidence-grounded; do not oversimplify criteria.`;
+    }
+
+    return `SECTION ROLE:
+- Keep content specific to this stage/step only.
+- Avoid repeating decision logic that belongs to earlier or later stages.`;
+  }
+
+  function buildDuplicationGuardrails(stageLabelValue: string): string {
+    const label = normalizeLabel(stageLabelValue);
+    if (label === 'assessment') {
+      return '- Do NOT include advanced biomarker-specific detail or regimen-level treatment decisions in this section unless the context explicitly requires it at intake stage.';
+    }
+    if (label === 'differential') {
+      return '- Do NOT include staging tables or treatment protocols in this section.';
+    }
+    if (label === 'confirmatory tests') {
+      return '- Keep staging/biomarker confirmation here; do NOT include final regimen selection here.';
+    }
+    if (label === 'treatment plan') {
+      return '- Keep treatment and follow-up here; do NOT repeat differential reasoning blocks.';
+    }
+    return '- Avoid cross-stage duplication.';
+  }
+
+  const stageLabel = options?.stageLabel ?? stage;
+  const artifactName = options?.pathwayKind === 'workflow' ? 'clinical workflow' : 'treatment pathway';
+  const stageSpecificRules = buildStageSpecificRules(stageLabel);
+  const duplicationGuardrails = buildDuplicationGuardrails(stageLabel);
+
+  const prompt = `Build a guideline-grounded ${artifactName} as JSON.
+
+Stage/Step: ${stageLabel}
+Topic focus: ${topic || 'section-specific guideline synthesis'}
 Preferred strategy/source: ${strategy || 'none specified'}
 
 Use ONLY the provided cited context.
@@ -297,6 +375,14 @@ Rules:
 - Every node must have at least one citation id.
 - Prefer a clinically logical sequence.
 - If a chosen strategy/source is provided, bias the pathway toward that source where the context supports it.
+- Enforce strict section separation. This stage must not duplicate content that belongs to other stages.
+- Maintain realistic clinical flow alignment: Assessment -> Differential -> Confirmatory Tests -> Treatment Plan -> Follow-up.
+- Keep wording concise, specific, and non-repetitive across nodes.
+- Node descriptions should be clinically concrete and limited to the stage role.
+- When multiple sources provide conflicting recommendations, represent the conflict explicitly in node text and keep citation attribution clear.
+- Do not merge conflicting recommendations into a single undifferentiated step.
+- ${duplicationGuardrails}
+- ${stageSpecificRules}
 - Do not invent citations or facts.`;
 
   return withRetry(async () => {

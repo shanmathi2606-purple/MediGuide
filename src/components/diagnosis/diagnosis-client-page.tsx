@@ -1,10 +1,11 @@
 'use client';
 
 import Link from 'next/link';
-import { useMemo, useState } from 'react';
+import { useEffect, useState } from 'react';
 import type { ContentMode, DiagnosisAssessment, DiagnosisRequest, UserRole } from '@/types';
 import { getPreferences, savePreferences } from '@/stores/preferences';
 import { ModelSelector } from '@/components/chat/model-selector';
+import { getSpecialtyConfig } from '@/lib/specialties';
 
 const ROLE_OPTIONS: UserRole[] = ['doctor', 'researcher', 'student', 'patient'];
 const MODE_OPTIONS: ContentMode[] = ['clinical', 'simplified'];
@@ -58,14 +59,20 @@ function triageStyles(triage: DiagnosisAssessment['triage']): {
 }
 
 export function DiagnosisClientPage() {
-  const prefs = useMemo(() => getPreferences(), []);
-  const [role, setRole] = useState<UserRole>(prefs.role);
-  const [mode, setMode] = useState<ContentMode>(prefs.mode);
-  const [selectedModel, setSelectedModel] = useState<string>(prefs.selectedModel || '');
+  const [role, setRole] = useState<UserRole>('patient');
+  const [mode, setMode] = useState<ContentMode>('simplified');
+  const [selectedModel, setSelectedModel] = useState<string>('');
   const [form, setForm] = useState(defaultPayload);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [result, setResult] = useState<DiagnosisAssessment | null>(null);
+
+  useEffect(() => {
+    const prefs = getPreferences();
+    setRole(prefs.role);
+    setMode(prefs.mode);
+    setSelectedModel(prefs.selectedModel || '');
+  }, []);
 
   function updateField<K extends keyof typeof form>(key: K, value: (typeof form)[K]) {
     setForm((current) => ({ ...current, [key]: value }));
@@ -84,6 +91,7 @@ export function DiagnosisClientPage() {
     try {
       const payload: DiagnosisRequest = {
         ...form,
+        specialty: 'general',
         role,
         mode,
         model: selectedModel || undefined,
@@ -111,6 +119,7 @@ export function DiagnosisClientPage() {
 
   const triage = result ? triageStyles(result.triage) : null;
   const topDiagnosis = result?.differentials[0]?.diagnosis;
+  const specialtyConfig = getSpecialtyConfig('general');
   const pathwayHref = result?.likelyStage
     ? `/pathways?stage=${encodeURIComponent(result.likelyStage)}${
         topDiagnosis ? `&topic=${encodeURIComponent(topDiagnosis)}` : ''
@@ -127,7 +136,7 @@ export function DiagnosisClientPage() {
           Diagnostic assessment workspace
         </h1>
         <p className="mt-3 text-sm text-[var(--fg-secondary)]">
-          Generate a guideline-grounded differential diagnosis with calibrated confidence, safety triage, and confirmatory next steps.
+          Generate a guideline-grounded differential diagnosis for <strong>{specialtyConfig.label}</strong> with calibrated confidence, safety triage, and confirmatory next steps.
         </p>
       </div>
 
@@ -178,7 +187,7 @@ export function DiagnosisClientPage() {
               <input
                 value={form.chiefComplaint}
                 onChange={(event) => updateField('chiefComplaint', event.target.value)}
-                placeholder="e.g., Epigastric pain and early satiety"
+                placeholder="e.g., Persistent fever and fatigue"
                 className="mt-1 w-full rounded-xl border border-[var(--border)] bg-[var(--bg-secondary)] px-3 py-2.5 text-sm text-[var(--fg)] outline-none focus:border-[var(--accent)]/50"
               />
             </label>
@@ -235,7 +244,7 @@ export function DiagnosisClientPage() {
                 value={form.comorbidities}
                 onChange={(event) => updateField('comorbidities', event.target.value)}
                 rows={2}
-                placeholder="e.g., H. pylori history, chronic gastritis, diabetes"
+                placeholder="e.g., Hypertension, diabetes, asthma"
                 className="mt-1 w-full rounded-xl border border-[var(--border)] bg-[var(--bg-secondary)] px-3 py-2.5 text-sm text-[var(--fg)] outline-none focus:border-[var(--accent)]/50"
               />
             </label>
@@ -257,7 +266,7 @@ export function DiagnosisClientPage() {
                 value={form.imaging}
                 onChange={(event) => updateField('imaging', event.target.value)}
                 rows={2}
-                placeholder="e.g., Endoscopy: ulcerative antral lesion, biopsy pending"
+                placeholder="e.g., Chest X-ray, ultrasound, or blood test findings"
                 className="mt-1 w-full rounded-xl border border-[var(--border)] bg-[var(--bg-secondary)] px-3 py-2.5 text-sm text-[var(--fg)] outline-none focus:border-[var(--accent)]/50"
               />
             </label>

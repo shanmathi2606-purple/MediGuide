@@ -1,5 +1,5 @@
 import type { AuthSession } from './session';
-import { getServerSession } from './server';
+import { getServerSession } from './session-server';
 
 export async function requireApiSession(): Promise<{ session?: AuthSession; response?: Response }> {
   const session = await getServerSession();

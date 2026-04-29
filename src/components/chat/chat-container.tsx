@@ -2,7 +2,7 @@
 
 import { useEffect, useRef, useState } from 'react';
 import { useRouter } from 'next/navigation';
-import type { ChatAction, Citation, ContentMode, Message, StoredConversation, StreamChunk, UserRole } from '@/types';
+import type { ChatAction, Citation, ContentMode, Message, Specialty, StoredConversation, StreamChunk, UserRole } from '@/types';
 import {
   generateConversationTitle,
   getAllConversations,
@@ -23,21 +23,24 @@ import { ModeToggle } from './mode-toggle';
 import { SplitResponse } from './split-response';
 import { SuggestedQuestions } from './suggested-questions';
 import { TypingIndicator } from './typing-indicator';
+import { getSpecialtyConfig } from '@/lib/specialties';
 
 function createConversationId() {
   return crypto.randomUUID();
 }
 
-function inferTopic(question: string): string {
+function inferTopic(question: string, specialty: Specialty): string {
   const lower = question.toLowerCase();
-
-  if (lower.includes('her2')) return 'HER2 testing';
-  if (lower.includes('immunotherapy') || lower.includes('nivolumab') || lower.includes('pembrolizumab')) return 'immunotherapy';
-  if (lower.includes('surveillance') || lower.includes('follow-up') || lower.includes('follow up')) return 'surveillance';
-  if (lower.includes('metastatic') || lower.includes('stage iv')) return 'metastatic disease';
-  if (lower.includes('perioperative') || lower.includes('neoadjuvant') || lower.includes('adjuvant')) return 'perioperative chemotherapy';
-  if (lower.includes('surgery') || lower.includes('gastrectomy') || lower.includes('resection')) return 'surgery';
-  return 'staging';
+  if (lower.includes('sedation') || lower.includes('icu')) return 'intensive care sedation';
+  if (lower.includes('hypothermia') || lower.includes('perioperative')) return 'perioperative safety';
+  if (lower.includes('monitor') || lower.includes('anaesthesia') || lower.includes('anesthesia')) return 'patient monitoring';
+  if (lower.includes('diagnosis') || lower.includes('differential')) return 'diagnostic workflow';
+  if (lower.includes('test') || lower.includes('biopsy') || lower.includes('imaging')) return 'confirmatory testing';
+  if (lower.includes('treatment') || lower.includes('therapy') || lower.includes('management')) return 'treatment strategy';
+  if (lower.includes('surveillance') || lower.includes('follow-up') || lower.includes('follow up')) return 'follow-up';
+  if (lower.includes('adoption') || lower.includes('procurement') || lower.includes('rollout')) return 'device adoption';
+  if (lower.includes('risk') || lower.includes('safety')) return 'risk mitigation';
+  return specialty === 'gastric' ? 'gastric oncology workflow' : 'clinical workflow';
 }
 
 function inferStage(question: string): string | null {
@@ -52,7 +55,7 @@ function inferStage(question: string): string | null {
 function buildChatActions(question: string, citations: Citation[]): ChatAction[] {
   if (citations.length === 0) return [];
 
-  const topic = inferTopic(question);
+  const topic = inferTopic(question, 'general');
   const stage = inferStage(question);
 
   const actions: ChatAction[] = [
@@ -67,7 +70,9 @@ function buildChatActions(question: string, citations: Citation[]): ChatAction[]
   actions.push({
     id: 'open-pathway',
     label: stage ? `Open ${stage.replace('stage-', 'Stage ').toUpperCase()} pathway` : 'Generate treatment pathway',
-    href: stage ? `/pathways?stage=${encodeURIComponent(stage)}` : '/pathways',
+    href: stage
+      ? `/pathways?stage=${encodeURIComponent(stage)}`
+      : '/pathways',
     kind: 'pathway',
   });
 
@@ -80,6 +85,7 @@ export function ChatContainer() {
   const [conversations, setConversations] = useState<StoredConversation[]>([]);
   const [isStreaming, setIsStreaming] = useState(false);
   const [conversationId, setConversationId] = useState(createConversationId);
+  const [specialty, setSpecialty] = useState<Specialty>('general');
   const [role, setRole] = useState<UserRole>('patient');
   const [mode, setMode] = useState<ContentMode>('simplified');
   const [selectedCitation, setSelectedCitation] = useState<Citation | null>(null);
@@ -95,16 +101,39 @@ export function ChatContainer() {
   const particlesRef = useRef<HTMLDivElement>(null);
 
   useEffect(() => {
-    const prefs = getPreferences();
-    setRole(prefs.role);
-    setMode(prefs.mode);
-    setRagEnabled(prefs.ragEnabled !== false);
-    if (prefs.selectedModel) setSelectedModel(prefs.selectedModel);
-    void refreshConversations();
-    void isNearCapacity().then((near) => {
-      if (near) setCapacityWarning('Nearing the 200-conversation cap. Oldest chats will roll off automatically.');
-    });
-  }, []);
+    let active = true;
+    void (async () => {
+      try {
+        const sessionResponse = await fetch('/api/auth/session', { method: 'GET', cache: 'no-store' });
+        const sessionPayload = (await sessionResponse.json()) as { authenticated?: boolean };
+        if (!active) return;
+        if (!sessionResponse.ok || !sessionPayload.authenticated) {
+          router.replace('/login?next=%2Fchat&reason=auth-required');
+          return;
+        }
+      } catch {
+        if (!active) return;
+        router.replace('/login?next=%2Fchat&reason=auth-required');
+        return;
+      }
+
+      const prefs = getPreferences();
+      setSpecialty('general');
+      setRole(prefs.role);
+      setMode(prefs.mode);
+      setRagEnabled(prefs.ragEnabled !== false);
+      if (prefs.selectedModel) setSelectedModel(prefs.selectedModel);
+      await refreshConversations();
+      const near = await isNearCapacity();
+      if (active && near) {
+        setCapacityWarning('Nearing the 200-conversation cap. Oldest chats will roll off automatically.');
+      }
+    })();
+
+    return () => {
+      active = false;
+    };
+  }, [router]);
 
   useEffect(() => {
     messagesEndRef.current?.scrollIntoView({ behavior: 'smooth', block: 'end' });
@@ -197,7 +226,7 @@ export function ChatContainer() {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify({
-        title: conversations.find((c) => c.id === conversationId)?.title ?? 'GastroGuide AI Conversation',
+        title: conversations.find((c) => c.id === conversationId)?.title ?? `${specialtyConfig.assistantName} Conversation`,
         messages,
         citations: messages.flatMap((m) => m.citations ?? []),
       }),
@@ -207,7 +236,7 @@ export function ChatContainer() {
     const url = URL.createObjectURL(blob);
     const a = document.createElement('a');
     a.href = url;
-    a.download = `gastroguide-${conversationId.slice(0, 8)}.pdf`;
+    a.download = `${specialtyConfig.assistantName.toLowerCase().replace(/\s+/g, '-')}-${conversationId.slice(0, 8)}.pdf`;
     a.click();
     URL.revokeObjectURL(url);
   }
@@ -268,6 +297,7 @@ export function ChatContainer() {
       conversationHistory: prev.map((m) => ({ role: m.role, content: m.content })),
       role,
       mode,
+      specialty: 'general' as const,
       model: selectedModel || undefined,
     };
 
@@ -327,6 +357,12 @@ export function ChatContainer() {
         );
       }
 
+      if (ragEnabled && fullContent.trim().length === 0) {
+        fullContent =
+          'RAG mode could not produce a grounded response for this prompt. Try a more specific query, switch specialty/source context, choose another model, or turn RAG off for a general response.';
+        setMessages((cur) => cur.map((m) => (m.id === asstId ? { ...m, content: fullContent } : m)));
+      }
+
       // Save conversation
       const finalMsg: Message = { ...asstMsg, content: fullContent, nonRagContent: ragEnabled ? fullNonRag : undefined, citations, actions };
       const allMsgs = [...prev, userMsg, finalMsg];
@@ -362,6 +398,12 @@ export function ChatContainer() {
   const displayMessages = isStreaming
     ? messages.filter((m) => !(m.role === 'assistant' && m.content === ''))
     : messages;
+  const specialtyConfig = getSpecialtyConfig(specialty);
+  const sourceBadgeText = specialtyConfig.compareSources
+    .slice(0, 3)
+    .map((source) => source.label.replace(/ Guidelines?/gi, '').replace(/: .+$/, ''))
+    .join(' / ');
+  const uploadHint = 'Ask medical guideline questions. Answers in RAG mode stay grounded to retrieved indexed documents.';
 
   return (
     <div className="fixed inset-0 z-40 flex overflow-hidden" style={{ background: 'var(--bg)', top: '64px' }}>
@@ -414,11 +456,11 @@ export function ChatContainer() {
                 <path strokeLinecap="round" strokeLinejoin="round" d="M4 6h16M4 12h16M4 18h16" />
               </svg>
             </button>
-            <div>
+          <div>
               <h1 className="font-[family-name:var(--font-display)] text-lg font-semibold text-[var(--fg)]">
-                GastroGuide AI
+                MediGuide AI
               </h1>
-              <p className="text-xs text-[var(--fg-muted)]">Clinical guidelines Q&A</p>
+              <p className="text-xs text-[var(--fg-muted)]">{specialtyConfig.label} guidelines Q&A</p>
             </div>
           </div>
 
@@ -467,7 +509,10 @@ export function ChatContainer() {
 
         {/* Document upload panel */}
         <div className="px-4">
-          <DocumentUpload isOpen={uploadOpen} onClose={() => setUploadOpen(false)} />
+          <DocumentUpload
+            isOpen={uploadOpen}
+            onClose={() => setUploadOpen(false)}
+          />
         </div>
 
         {/* Capacity warning */}
@@ -481,7 +526,7 @@ export function ChatContainer() {
         )}
 
         {/* ── Messages area ── */}
-        <div className="flex-1 overflow-y-auto overflow-x-hidden no-scrollbar">
+        <div className="flex-1 overflow-y-auto overflow-x-hidden">
           {messages.length === 0 ? (
             <div ref={emptyRef} className="flex flex-col items-center justify-center h-full px-4 py-16">
               {/* Animated logo */}
@@ -520,7 +565,7 @@ export function ChatContainer() {
                 What can I help you with?
               </h2>
               <p className="text-sm text-[var(--fg-muted)] text-center max-w-md mb-3">
-                Ask about gastric cancer diagnosis, staging, treatment protocols, or biomarkers.
+                {uploadHint}
               </p>
 
               {/* Feature badges */}
@@ -536,7 +581,7 @@ export function ChatContainer() {
                   <svg className="w-3 h-3" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2}>
                     <path strokeLinecap="round" strokeLinejoin="round" d="M9 12h6m-6 4h6m2 5H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z" />
                   </svg>
-                  NCCN / ESMO / JGCA
+                  {sourceBadgeText}
                 </span>
                 <span
                   className="inline-flex items-center gap-1 rounded-full px-2.5 py-1 text-[10px] font-semibold border"
@@ -549,7 +594,7 @@ export function ChatContainer() {
                   <svg className="w-3 h-3" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2}>
                     <path strokeLinecap="round" strokeLinejoin="round" d="M21 12a9 9 0 01-9 9m9-9a9 9 0 00-9-9m9 9H3m9 9a9 9 0 01-9-9m9 9c1.657 0 3-4.03 3-9s-1.343-9-3-9m0 18c-1.657 0-3-4.03-3-9s1.343-9 3-9m-9 9a9 9 0 019-9" />
                   </svg>
-                  Web Search
+                  Document Grounding
                 </span>
                 <span
                   className="inline-flex items-center gap-1 rounded-full px-2.5 py-1 text-[10px] font-semibold border"
@@ -566,7 +611,7 @@ export function ChatContainer() {
                 </span>
               </div>
 
-              <SuggestedQuestions onSelect={(q) => void handleSend(q)} />
+              <SuggestedQuestions specialty={specialty} onSelect={(q) => void handleSend(q)} />
             </div>
           ) : (
             <div className="mx-auto max-w-3xl px-4 py-6 space-y-1">
@@ -615,9 +660,13 @@ export function ChatContainer() {
         {/* ── Input bar — pinned to bottom ── */}
         <div className="shrink-0 px-4 pb-4 pt-2 relative z-10" style={{ background: 'linear-gradient(to top, var(--bg) 80%, transparent)' }}>
           <div className="mx-auto max-w-3xl">
-            <ChatInput onSend={handleSend} disabled={isStreaming} />
+            <ChatInput
+              onSend={handleSend}
+              disabled={isStreaming}
+              placeholder="Ask anything about medical guidelines and evidence..."
+            />
             <p className="text-center mt-2 text-[10px] text-[var(--fg-muted)] opacity-60">
-              GastroGuide AI can make mistakes. Verify critical medical decisions with healthcare professionals.
+              {specialtyConfig.assistantName} can make mistakes. Verify critical medical decisions with healthcare professionals.
             </p>
           </div>
         </div>

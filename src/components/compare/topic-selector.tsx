@@ -1,14 +1,7 @@
 'use client';
 
-const TOPICS = [
-  'staging',
-  'surgery',
-  'perioperative chemotherapy',
-  'HER2 testing',
-  'immunotherapy',
-  'surveillance',
-  'metastatic disease',
-];
+import { useMemo } from 'react';
+import { SearchableSelect } from './searchable-select';
 
 function formatTopicLabel(topic: string) {
   return topic
@@ -20,26 +13,79 @@ function formatTopicLabel(topic: string) {
     .join(' ');
 }
 
+function stripGroupPrefix(topic: string, group: string): string {
+  const matcher = new RegExp(`^${group}\\s*:\\s*`, 'i');
+  return topic.replace(matcher, '').trim();
+}
+
+function classifyTopic(topic: string): string {
+  const lower = topic.toLowerCase();
+  if (
+    lower.includes('surgery') ||
+    lower.includes('chemotherapy') ||
+    lower.includes('immunotherapy') ||
+    lower.includes('therapy') ||
+    lower.includes('treatment')
+  ) return 'Treatment';
+  if (
+    lower.includes('diagnosis') ||
+    lower.includes('pathology') ||
+    lower.includes('biomarker') ||
+    lower.includes('staging')
+  ) return 'Diagnosis';
+  if (lower.includes('surveillance') || lower.includes('follow-up') || lower.includes('follow up')) return 'Follow-up';
+  if (
+    lower.includes('monitoring') ||
+    lower.includes('workflow') ||
+    lower.includes('risk') ||
+    lower.includes('safety')
+  ) return 'Monitoring';
+  return 'Other';
+}
+
 interface TopicSelectorProps {
   value: string;
+  options: string[];
   onChange: (value: string) => void;
 }
 
-export function TopicSelector({ value, onChange }: TopicSelectorProps) {
+export function TopicSelector({ value, options, onChange }: TopicSelectorProps) {
+  const grouped = useMemo(() => {
+    const buckets = new Map<string, string[]>();
+    for (const topic of options) {
+      const group = classifyTopic(topic);
+      const next = buckets.get(group) ?? [];
+      next.push(topic);
+      buckets.set(group, next);
+    }
+    return buckets;
+  }, [options]);
+
+  const groupedOptions = useMemo(
+    () => [
+      { label: 'No specific topic (broad comparison)', value: '' },
+      ...['Treatment', 'Diagnosis', 'Follow-up', 'Monitoring', 'Other']
+        .flatMap((group) =>
+          (grouped.get(group) ?? [])
+            .sort((a, b) => a.localeCompare(b))
+            .map((topic) => ({
+              label: formatTopicLabel(stripGroupPrefix(topic, group)),
+              value: topic,
+              group,
+            })),
+        ),
+    ],
+    [grouped],
+  );
+
   return (
-    <label className="block">
-      <span className="mb-2 block text-xs font-medium uppercase tracking-[0.25em] text-[var(--fg-secondary)]">Topic</span>
-      <select
-        value={value}
-        onChange={(event) => onChange(event.target.value)}
-        className="ui-control w-full px-4 py-3 text-sm"
-      >
-        {TOPICS.map((topic) => (
-          <option key={topic} value={topic}>
-            {formatTopicLabel(topic)}
-          </option>
-        ))}
-      </select>
-    </label>
+    <SearchableSelect
+      label="Topic"
+      value={value}
+      options={groupedOptions}
+      placeholder="Type to search topics..."
+      noResultsLabel="No matching topics."
+      onChange={onChange}
+    />
   );
 }

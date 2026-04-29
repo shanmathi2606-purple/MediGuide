@@ -1,5 +1,6 @@
 import { PathwaysClientPage } from '@/components/pathways/pathways-client-page';
 import { requirePageSession } from '@/lib/auth/server';
+import { normalizeSpecialty } from '@/lib/specialties';
 
 const STAGES = ['stage-i', 'stage-ii', 'stage-iii', 'stage-iv'] as const;
 
@@ -34,6 +35,14 @@ export default async function PathwaysPage({ searchParams }: PathwaysPageProps) 
   await requirePageSession(query ? `/pathways?${query}` : '/pathways');
   const topic = getTextParam(params?.topic);
   const strategy = getTextParam(params?.strategy);
+  const specialty = normalizeSpecialty(getTextParam(params?.specialty));
   const initialStage = getStageParam(params?.stage) ?? inferStageFromTopic(topic) ?? 'stage-i';
-  return <PathwaysClientPage initialStage={initialStage} decisionTopic={topic} decisionStrategy={strategy} />;
+  return (
+    <PathwaysClientPage
+      initialStage={initialStage}
+      decisionTopic={topic}
+      decisionStrategy={strategy}
+      initialSpecialty={specialty}
+    />
+  );
 }

@@ -102,7 +102,7 @@ export function ConversationSidebar({
           </div>
         </div>
         <h2 className="font-[family-name:var(--font-display)] text-base font-semibold text-[var(--fg)]">
-          GastroGuide
+          MediGuide
         </h2>
         <p className="text-[10px] text-[var(--fg-muted)] tracking-[0.3em] uppercase">Clinical AI</p>
 

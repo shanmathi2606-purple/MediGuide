@@ -4,10 +4,10 @@ import { useEffect, useRef } from 'react';
 import { gsap } from '@/lib/gsap-init';
 
 const TRUST_ITEMS = [
-  { short: 'NCCN', detail: 'Decision support anchored to named guideline blocks.' },
-  { short: 'ESMO', detail: 'Comparative oncology recommendations surfaced side by side.' },
-  { short: 'JGCA', detail: 'Regional guidance retained as first-class evidence, not an afterthought.' },
-  { short: 'WHO', detail: 'Classification context available where pathology framing matters.' },
+  { short: 'NICE', detail: 'Decision support anchored to named guidance blocks.' },
+  { short: 'NCCN', detail: 'Specialty oncology recommendations surfaced side by side.' },
+  { short: 'WHO', detail: 'Reference classification context retained as first-class evidence.' },
+  { short: 'AJCC', detail: 'Staging taxonomy available where structured disease stratification matters.' },
 ];
 
 const FLOW = [
@@ -63,7 +63,7 @@ export function SourcesShowcase() {
             Built to show where the answer came from.
           </h2>
           <p className="mt-5 max-w-2xl text-base leading-8 text-[var(--fg-secondary)]">
-            GastroGuide AI retrieves guideline evidence, ranks the strongest context, and keeps the
+            MediGuide AI retrieves guideline evidence, ranks the strongest context, and keeps the
             response tied to visible citations instead of opaque output.
           </p>
         </div>

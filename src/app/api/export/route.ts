@@ -16,7 +16,7 @@ export async function POST(request: NextRequest) {
 
     const buffer = await renderToBuffer(
       PDFDocument({
-        title: title || 'GastroGuide AI Export',
+        title: title || 'MediGuide AI Export',
         messages: messages ?? [],
         citations: citations ?? [],
         exportDate: new Date().toLocaleString(),
@@ -26,7 +26,7 @@ export async function POST(request: NextRequest) {
     return new Response(new Uint8Array(buffer), {
       headers: {
         'Content-Type': 'application/pdf',
-        'Content-Disposition': `attachment; filename="gastroguide-export-${Date.now()}.pdf"`,
+        'Content-Disposition': `attachment; filename="mediguide-export-${Date.now()}.pdf"`,
       },
     });
   } catch {

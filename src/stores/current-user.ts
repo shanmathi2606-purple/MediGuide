@@ -12,22 +12,26 @@ export function clearCurrentUserCache() {
 }
 
 async function fetchCurrentUserId(): Promise<string> {
-  const response = await fetch('/api/auth/session', { method: 'GET', cache: 'no-store' });
-  if (!response.ok) {
-    throw new Error('Unable to resolve current user session.');
-  }
+  try {
+    const response = await fetch('/api/auth/session', { method: 'GET', cache: 'no-store' });
+    if (!response.ok) {
+      return '';
+    }
 
-  const payload = (await response.json()) as SessionPayload;
-  const userId = payload.authenticated ? payload.user?.id : undefined;
-  if (userId === undefined || userId === null) {
-    throw new Error('User session is missing.');
-  }
+    const payload = (await response.json()) as SessionPayload;
+    const userId = payload.authenticated ? payload.user?.id : undefined;
+    if (userId === undefined || userId === null) {
+      return '';
+    }
 
-  return String(userId);
+    return String(userId);
+  } catch {
+    return '';
+  }
 }
 
 export async function getCurrentUserId(): Promise<string> {
-  if (cachedUserId) return cachedUserId;
+  if (cachedUserId !== null) return cachedUserId;
   if (!inflightUserId) {
     inflightUserId = fetchCurrentUserId()
       .then((userId) => {

@@ -13,7 +13,7 @@ export function Footer() {
         <div className="mt-4 flex items-center justify-center gap-1.5">
           <span className="w-1 h-1 rounded-full bg-[var(--accent)] opacity-40" />
           <p className="text-xs text-[var(--fg-muted)] text-center opacity-70">
-            Powered by NCCN, ESMO, Japanese Gastric Cancer Treatment Guidelines, WHO/IARC
+            Powered by NICE, NCCN, ESMO, WHO/IARC, and AJCC source packs
           </p>
           <span className="w-1 h-1 rounded-full bg-[var(--accent)] opacity-40" />
         </div>

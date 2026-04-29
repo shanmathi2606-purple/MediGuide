@@ -14,10 +14,11 @@ export function PathwayNodeComponent({ data }: NodeProps) {
   };
 
   const strategyMatch = Boolean(data.strategyMatch);
+  const stepIndex = Number(data.stepIndex ?? 0);
 
   return (
     <div
-      className={`min-w-56 rounded-3xl bg-gradient-to-br ${palette[String(data.type)] || palette.followup} p-[1px] shadow-lg ${
+      className={`w-[330px] max-w-[330px] rounded-3xl bg-gradient-to-br ${palette[String(data.type)] || palette.followup} p-[1px] shadow-lg ${
         strategyMatch ? 'shadow-[0_0_30px_rgba(0,212,255,0.22)]' : ''
       }`}
     >
@@ -26,9 +27,16 @@ export function PathwayNodeComponent({ data }: NodeProps) {
           strategyMatch ? 'ring-1 ring-[var(--accent)]/40' : ''
         }`}
       >
-        <p className="text-xs font-semibold uppercase tracking-[0.3em] text-[var(--fg-muted)]">{String(data.type)}</p>
-        <h3 className="mt-2 text-sm font-semibold text-[var(--fg)]">{String(data.label)}</h3>
-        <p className="mt-2 text-xs leading-5 text-[var(--fg-secondary)]">{String(data.description)}</p>
+        <div className="flex items-center justify-between gap-3">
+          <p className="text-xs font-semibold uppercase tracking-[0.3em] text-[var(--fg-muted)]">{String(data.type)}</p>
+          {stepIndex > 0 ? (
+            <span className="rounded-full border border-[var(--border)] bg-[var(--bg-secondary)] px-2 py-0.5 text-[10px] font-semibold text-[var(--fg-secondary)]">
+              Step {stepIndex}
+            </span>
+          ) : null}
+        </div>
+        <h3 className="mt-2 text-sm font-semibold text-[var(--fg)] text-wrap-anywhere">{String(data.label)}</h3>
+        <p className="mt-2 text-xs leading-5 text-[var(--fg-secondary)] text-wrap-anywhere">{String(data.description)}</p>
         {strategyMatch ? (
           <p className="mt-3 text-[10px] font-semibold uppercase tracking-[0.24em] text-[var(--accent)]">
             Strategy match

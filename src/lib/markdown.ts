@@ -6,6 +6,23 @@ export function normalizeModelMarkdown(content: string): string {
   return content.replace(/<br\s*\/?>/gi, '<br>');
 }
 
+const VOID_HTML_ELEMENTS = new Set([
+  'area',
+  'base',
+  'br',
+  'col',
+  'embed',
+  'hr',
+  'img',
+  'input',
+  'link',
+  'meta',
+  'param',
+  'source',
+  'track',
+  'wbr',
+]);
+
 function splitBrTokens(text: string, keyPrefix: string): ReactNode[] {
   const parts = text.split('<br>');
   if (parts.length === 1) return [text];
@@ -28,6 +45,11 @@ export function renderModelChildren(children: ReactNode, keyPrefix = 'root'): Re
 
     if (isValidElement(child)) {
       const typedChild = child as ReactElement<{ children?: ReactNode }>;
+      const tagName = typeof typedChild.type === 'string' ? typedChild.type.toLowerCase() : '';
+      if (tagName && VOID_HTML_ELEMENTS.has(tagName)) {
+        // Void elements (e.g., <br>) cannot receive children.
+        return typedChild;
+      }
       return cloneElement(typedChild, {
         children: renderModelChildren(typedChild.props.children, childKeyPrefix),
       });
