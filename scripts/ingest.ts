@@ -103,7 +103,7 @@ async function main() {
 
   console.log(`Total chunks: ${allChunks.length}`);
   console.log('Generating embeddings...');
-  const embeddings = await embedTexts(allChunks.map((c) => c.content));
+  const embeddings = await embedTexts(allChunks.map((c) => c.content), { profile: 'ingest' });
   console.log('Storing in ChromaDB...');
   await addDocuments(allChunks, embeddings);
   const count = await getCollectionCount();

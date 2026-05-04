@@ -427,7 +427,7 @@ async function main() {
   });
 
   console.log('Generating embeddings via Gemini...');
-  const embeddings = await embedTexts(chunks.map((c) => c.content));
+  const embeddings = await embedTexts(chunks.map((c) => c.content), { profile: 'ingest' });
   console.log(`Generated ${embeddings.length} embeddings.`);
 
   console.log('Storing in ChromaDB...');

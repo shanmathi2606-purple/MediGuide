@@ -47,6 +47,8 @@ class TokenBucket {
   }
 }
 
+export type EmbeddingRateProfile = 'default' | 'upload' | 'ingest';
+
 function envNumber(name: string): number | undefined {
   const raw = process.env[name];
   if (!raw) return undefined;
@@ -54,13 +56,49 @@ function envNumber(name: string): number | undefined {
   return Number.isFinite(parsed) ? parsed : undefined;
 }
 
-const embedRpm = Math.max(1, envNumber('GEMINI_EMBED_RPM') ?? 20);
-const embedBurst = Math.max(1, Math.floor(envNumber('GEMINI_EMBED_BURST') ?? 1));
-const embedRefillPerSecond = embedRpm / 60;
+function buildLimiter(config: {
+  rpmEnv: string;
+  burstEnv: string;
+  defaultRpm: number;
+  defaultBurst: number;
+}): TokenBucket {
+  const rpm = Math.max(1, envNumber(config.rpmEnv) ?? config.defaultRpm);
+  const burst = Math.max(1, Math.floor(envNumber(config.burstEnv) ?? config.defaultBurst));
+  const refillPerSecond = rpm / 60;
+  return new TokenBucket(burst, refillPerSecond);
+}
 
-export const geminiRateLimiter = new TokenBucket(embedBurst, embedRefillPerSecond);
+const defaultLimiter = buildLimiter({
+  rpmEnv: 'GEMINI_EMBED_RPM',
+  burstEnv: 'GEMINI_EMBED_BURST',
+  defaultRpm: 20,
+  defaultBurst: 1,
+});
 
-export async function withRateLimit<T>(fn: () => Promise<T>): Promise<T> {
-  await geminiRateLimiter.acquire();
+const ingestLimiter = buildLimiter({
+  rpmEnv: 'EMBED_INGEST_RPM',
+  burstEnv: 'EMBED_INGEST_BURST',
+  defaultRpm: envNumber('GEMINI_EMBED_RPM') ?? 20,
+  defaultBurst: envNumber('GEMINI_EMBED_BURST') ?? 1,
+});
+
+const uploadLimiter = buildLimiter({
+  rpmEnv: 'EMBED_UPLOAD_RPM',
+  burstEnv: 'EMBED_UPLOAD_BURST',
+  defaultRpm: 120,
+  defaultBurst: 4,
+});
+
+function pickLimiter(profile: EmbeddingRateProfile): TokenBucket {
+  if (profile === 'upload') return uploadLimiter;
+  if (profile === 'ingest') return ingestLimiter;
+  return defaultLimiter;
+}
+
+export async function withRateLimit<T>(
+  fn: () => Promise<T>,
+  profile: EmbeddingRateProfile = 'default',
+): Promise<T> {
+  await pickLimiter(profile).acquire();
   return fn();
 }

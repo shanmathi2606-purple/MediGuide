@@ -1,6 +1,6 @@
 import { GoogleGenerativeAI } from '@google/generative-ai';
 import { withRetry, timeoutError } from './errors';
-import { withRateLimit } from './rate-limiter';
+import { withRateLimit, type EmbeddingRateProfile } from './rate-limiter';
 
 // ── Embeddings: Google (free tier, separate quota) ──
 
@@ -25,8 +25,48 @@ function getEmbeddingModel() {
 }
 
 export async function embedText(text: string): Promise<number[]> {
-  const retries = Math.max(1, Number(process.env.EMBED_RETRIES ?? 8));
-  const baseDelayMs = Math.max(250, Number(process.env.EMBED_RETRY_BASE_MS ?? 5000));
+  return embedTextWithOptions(text, { profile: 'default' });
+}
+
+interface EmbedOptions {
+  profile?: EmbeddingRateProfile;
+}
+
+function getEmbedRetrySettings(profile: EmbeddingRateProfile): { retries: number; baseDelayMs: number } {
+  if (profile === 'upload') {
+    return {
+      retries: Math.max(1, Number(process.env.EMBED_UPLOAD_RETRIES ?? 3)),
+      baseDelayMs: Math.max(250, Number(process.env.EMBED_UPLOAD_RETRY_BASE_MS ?? 500)),
+    };
+  }
+  if (profile === 'ingest') {
+    return {
+      retries: Math.max(1, Number(process.env.EMBED_INGEST_RETRIES ?? 8)),
+      baseDelayMs: Math.max(250, Number(process.env.EMBED_INGEST_RETRY_BASE_MS ?? 5000)),
+    };
+  }
+  return {
+    retries: Math.max(1, Number(process.env.EMBED_RETRIES ?? 8)),
+    baseDelayMs: Math.max(250, Number(process.env.EMBED_RETRY_BASE_MS ?? 5000)),
+  };
+}
+
+function getEmbedDelayMs(profile: EmbeddingRateProfile): number {
+  if (profile === 'upload') {
+    return Math.max(0, Number(process.env.EMBED_UPLOAD_REQUEST_DELAY_MS ?? 0));
+  }
+  if (profile === 'ingest') {
+    return Math.max(
+      0,
+      Number(process.env.EMBED_INGEST_REQUEST_DELAY_MS ?? process.env.EMBED_REQUEST_DELAY_MS ?? 1200),
+    );
+  }
+  return Math.max(0, Number(process.env.EMBED_REQUEST_DELAY_MS ?? 1200));
+}
+
+async function embedTextWithOptions(text: string, options: EmbedOptions): Promise<number[]> {
+  const profile = options.profile ?? 'default';
+  const { retries, baseDelayMs } = getEmbedRetrySettings(profile);
   return withRateLimit(() => withRetry(async () => {
     const result = await getEmbeddingModel().embedContent(text);
     const values = result.embedding?.values;
@@ -34,17 +74,41 @@ export async function embedText(text: string): Promise<number[]> {
       throw new Error('Embedding API returned no vector values.');
     }
     return values;
-  }, retries, baseDelayMs));
+  }, retries, baseDelayMs), profile);
 }
 
-export async function embedTexts(texts: string[]): Promise<number[][]> {
+export async function embedTexts(texts: string[], options: EmbedOptions = {}): Promise<number[][]> {
+  const profile = options.profile ?? 'default';
   const batchSize = 100;
-  const interRequestDelayMs = Number(process.env.EMBED_REQUEST_DELAY_MS ?? 1200);
+  const interRequestDelayMs = getEmbedDelayMs(profile);
+  const uploadConcurrency = Math.max(1, Math.floor(Number(process.env.EMBED_UPLOAD_CONCURRENCY ?? 4)));
   const allEmbeddings: number[][] = [];
   for (let i = 0; i < texts.length; i += batchSize) {
     const batch = texts.slice(i, i + batchSize);
+
+    if (profile === 'upload' && uploadConcurrency > 1 && batch.length > 1) {
+      const embeddings: number[][] = new Array(batch.length);
+      let cursor = 0;
+
+      const workers = Array.from({ length: Math.min(uploadConcurrency, batch.length) }, async () => {
+        while (true) {
+          const index = cursor;
+          cursor += 1;
+          if (index >= batch.length) break;
+          embeddings[index] = await embedTextWithOptions(batch[index], { profile });
+          if (interRequestDelayMs > 0) {
+            await new Promise((resolve) => setTimeout(resolve, interRequestDelayMs));
+          }
+        }
+      });
+
+      await Promise.all(workers);
+      allEmbeddings.push(...embeddings);
+      continue;
+    }
+
     for (const text of batch) {
-      const embedding = await embedText(text);
+      const embedding = await embedTextWithOptions(text, { profile });
       allEmbeddings.push(embedding);
       if (interRequestDelayMs > 0) {
         await new Promise((resolve) => setTimeout(resolve, interRequestDelayMs));

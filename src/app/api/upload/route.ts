@@ -92,7 +92,7 @@ export async function POST(request: NextRequest) {
 
         // Stage 3: Embed
         sendProgress('embedding', 50);
-        const embeddings = await embedTexts(chunks.map((c) => c.content));
+        const embeddings = await embedTexts(chunks.map((c) => c.content), { profile: 'upload' });
         sendProgress('embedding', 80);
 
         // Stage 4: Store in ChromaDB
