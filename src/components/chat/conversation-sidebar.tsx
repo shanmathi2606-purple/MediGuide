@@ -94,11 +94,7 @@ export function ConversationSidebar({
               boxShadow: '0 0 12px rgba(0,212,255,0.2)',
             }}
           >
-            <svg className="w-5 h-5" viewBox="0 0 24 24" fill="none" stroke="var(--accent)" strokeWidth={1.5}>
-              <path d="M12 2C6.48 2 2 6.48 2 12s4.48 10 10 10 10-4.48 10-10S17.52 2 12 2z" strokeOpacity={0.3} />
-              <path d="M8 12h8M12 8v8" strokeLinecap="round" />
-              <circle cx="12" cy="12" r="3" strokeOpacity={0.6} />
-            </svg>
+            <img src="/m-logo.svg" alt="M Logo" className="w-8 h-8 object-contain" />
           </div>
         </div>
         <h2 className="font-[family-name:var(--font-display)] text-base font-semibold text-[var(--fg)]">

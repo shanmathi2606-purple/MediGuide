@@ -64,10 +64,10 @@ export function MessageBubble({ message, onCitationClick, onActionClick }: Messa
       {/* Avatar + label */}
       <div className="flex items-center gap-2 mb-2">
         <div
-          className="w-6 h-6 rounded-md flex items-center justify-center text-[10px] font-bold shrink-0"
-          style={{ background: 'linear-gradient(135deg, var(--accent), var(--accent2))', color: 'var(--on-accent)' }}
+          className="w-6 h-6 rounded-md flex items-center justify-center shrink-0 bg-transparent"
+          style={{ background: 'linear-gradient(135deg, var(--accent), var(--accent2))' }}
         >
-          G
+          <img src="/m-logo.svg" alt="M Logo" className="w-5 h-5 object-contain" />
         </div>
         <span className="text-xs font-medium text-[var(--fg-muted)]">MediGuide AI</span>
         {message.citations?.length ? (

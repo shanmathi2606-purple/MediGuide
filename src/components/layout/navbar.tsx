@@ -97,14 +97,8 @@ export function Navbar() {
         <Link href="/" className="flex items-center gap-2.5 group">
           <div
             className="relative w-9 h-9 rounded-lg flex items-center justify-center overflow-hidden"
-            style={{
-              background: 'linear-gradient(135deg, var(--accent), var(--accent2))',
-              boxShadow: '0 0 16px var(--accent-glow)',
-            }}
           >
-            <span className="relative z-10 text-[var(--on-accent)] text-sm font-bold tracking-tight">G</span>
-            {/* Subtle inner glow overlay */}
-            <div className="absolute inset-0 rounded-lg opacity-0 group-hover:opacity-100 transition-opacity duration-300 bg-white/10" />
+            <img src="/m-logo.svg" alt="M Logo" className="w-9 h-9 object-contain" />
           </div>
           <span className="font-[family-name:var(--font-display)] font-semibold text-[var(--fg)] hidden sm:inline text-lg tracking-tight">
             MediGuide

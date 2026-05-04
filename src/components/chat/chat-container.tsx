@@ -552,11 +552,7 @@ export function ChatContainer() {
                   }}
                 />
                 <div className="relative w-20 h-20 rounded-full flex items-center justify-center" style={{ background: 'var(--accent-soft)', border: '1px solid rgba(0,212,255,0.1)' }}>
-                  <svg className="w-10 h-10" viewBox="0 0 24 24" fill="none" stroke="var(--accent)" strokeWidth={1.5}>
-                    <path d="M12 2C6.48 2 2 6.48 2 12s4.48 10 10 10 10-4.48 10-10S17.52 2 12 2z" strokeOpacity={0.3} />
-                    <path d="M8 12h8M12 8v8" strokeLinecap="round" />
-                    <circle cx="12" cy="12" r="3" strokeOpacity={0.5} />
-                  </svg>
+                  <img src="/m-logo.svg" alt="M Logo" className="w-12 h-12 object-contain" />
                 </div>
                 <div className="absolute -inset-4 rounded-full opacity-40 blur-xl" style={{ background: 'radial-gradient(circle, rgba(0,212,255,0.15), transparent)' }} />
               </div>
