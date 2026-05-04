@@ -1,6 +1,7 @@
 'use client';
 
 import { useState, useRef } from 'react';
+import Papa from 'papaparse';
 import type { BenchmarkSummary } from '@/types';
 import { runBenchmark, clearBenchmarkResults, type BenchmarkProgress } from '@/lib/benchmark';
 import { SAMPLE_QUESTIONS } from '@/data/sample-questions';
@@ -23,14 +24,18 @@ export function MetricsContainer({ summary, onSummaryChange }: MetricsContainerP
   const [progress, setProgress] = useState<BenchmarkProgress | null>(null);
   const abortRef = useRef<AbortController | null>(null);
 
+  // Store uploaded questions if any
+  const [uploadedQuestions, setUploadedQuestions] = useState<any[] | null>(null);
+
   async function handleRunBenchmark() {
     setIsRunning(true);
     setProgress(null);
     abortRef.current = new AbortController();
 
     try {
+      const questions = uploadedQuestions || SAMPLE_QUESTIONS;
       const result = await runBenchmark(
-        SAMPLE_QUESTIONS,
+        questions,
         '', // use default model
         (p) => setProgress(p),
         abortRef.current.signal,
@@ -63,21 +68,61 @@ export function MetricsContainer({ summary, onSummaryChange }: MetricsContainerP
     { key: 'export', label: 'Export' },
   ];
 
+  // File upload handler
+  function handleFileUpload(e: React.ChangeEvent<HTMLInputElement>) {
+    const file = e.target.files?.[0];
+    if (!file) return;
+    const ext = file.name.split('.').pop()?.toLowerCase();
+    const reader = new FileReader();
+    reader.onload = (event) => {
+      try {
+        if (ext === 'json') {
+          const data = JSON.parse(event.target?.result as string);
+          if (Array.isArray(data)) setUploadedQuestions(data);
+          else alert('JSON must be an array of questions');
+        } else if (ext === 'csv') {
+          Papa.parse(event.target?.result as string, {
+            header: true,
+            skipEmptyLines: true,
+            complete: (results: Papa.ParseResult<any>) => {
+              setUploadedQuestions(results.data as any[]);
+            },
+            error: () => alert('CSV parse error'),
+          });
+        } else {
+          alert('Unsupported file type. Please upload a .csv or .json file.');
+        }
+      } catch {
+        alert('File parse error.');
+      }
+    };
+    if (ext === 'json' || ext === 'csv') reader.readAsText(file);
+    else alert('Unsupported file type.');
+  }
+
   // No data yet — show run benchmark UI
   if (!summary) {
     return (
       <div className="flex flex-col items-center justify-center py-20 px-4">
-        <div className="relative mb-8">
-          <div
-            className="w-24 h-24 rounded-full flex items-center justify-center"
-            style={{ background: 'var(--accent-soft)', border: '1px solid rgba(0,212,255,0.15)' }}
-          >
-            <svg className="w-12 h-12" viewBox="0 0 24 24" fill="none" stroke="var(--accent)" strokeWidth={1.5}>
-              <path d="M9 19v-6a2 2 0 00-2-2H5a2 2 0 00-2 2v6a2 2 0 002 2h2a2 2 0 002-2zm0 0V9a2 2 0 012-2h2a2 2 0 012 2v10m-6 0a2 2 0 002 2h2a2 2 0 002-2m0 0V5a2 2 0 012-2h2a2 2 0 012 2v14a2 2 0 01-2 2h-2a2 2 0 01-2-2z" strokeLinecap="round" strokeLinejoin="round" />
-            </svg>
-          </div>
+        <div className="mb-6">
+          <input
+            type="file"
+            accept=".csv,.json"
+            onChange={handleFileUpload}
+            className="block w-full text-sm text-gray-500 file:mr-4 file:py-2 file:px-4 file:rounded-full file:border-0 file:text-sm file:font-semibold file:bg-[var(--accent-soft)] file:text-[var(--accent)] hover:file:bg-[var(--accent)] hover:file:text-white"
+          />
+          {uploadedQuestions && (
+            <div className="mt-2 text-xs text-[var(--fg-muted)]">{uploadedQuestions.length} questions loaded from file.</div>
+          )}
         </div>
-
+        <div
+          className="w-24 h-24 rounded-full flex items-center justify-center"
+          style={{ background: 'var(--accent-soft)', border: '1px solid rgba(0,212,255,0.15)' }}
+        >
+          <svg className="w-12 h-12" viewBox="0 0 24 24" fill="none" stroke="var(--accent)" strokeWidth={1.5}>
+            <path d="M9 19v-6a2 2 0 00-2-2H5a2 2 0 00-2 2v6a2 2 0 002 2h2a2 2 0 002-2zm0 0V9a2 2 0 012-2h2a2 2 0 012 2v10m-6 0a2 2 0 002 2h2a2 2 0 002-2m0 0V5a2 2 0 012-2h2a2 2 0 012 2v14a2 2 0 01-2 2h-2a2 2 0 01-2-2z" strokeLinecap="round" strokeLinejoin="round" />
+          </svg>
+        </div>
         <h2 className="text-xl font-[family-name:var(--font-display)] font-semibold text-[var(--fg)] mb-2">
           No Benchmark Data Yet
         </h2>
@@ -85,7 +130,6 @@ export function MetricsContainer({ summary, onSummaryChange }: MetricsContainerP
           Run a benchmark to compare RAG vs Non-RAG performance across {SAMPLE_QUESTIONS.length} sample gastric cancer questions.
           This will take several minutes.
         </p>
-
         {isRunning ? (
           <div className="w-full max-w-md">
             <div className="flex items-center justify-between mb-2">
@@ -127,15 +171,16 @@ export function MetricsContainer({ summary, onSummaryChange }: MetricsContainerP
     );
   }
 
+  // summary is guaranteed non-null here
   return (
     <div className="space-y-6">
       {/* Hero counters */}
       <HeroCounters
-        ragAccuracy={summary.ragAccuracy}
-        nonRagAccuracy={summary.nonRagAccuracy}
-        avgRagTime={summary.avgRagTime}
-        avgNonRagTime={summary.avgNonRagTime}
-        citationCoverage={summary.citationCoverage}
+        ragAccuracy={summary!.ragAccuracy}
+        nonRagAccuracy={summary!.nonRagAccuracy}
+        avgRagTime={summary!.avgRagTime}
+        avgNonRagTime={summary!.avgNonRagTime}
+        citationCoverage={summary!.citationCoverage}
       />
 
       {/* Tabs */}
@@ -162,8 +207,8 @@ export function MetricsContainer({ summary, onSummaryChange }: MetricsContainerP
 
         {/* Meta info */}
         <div className="ml-auto flex flex-wrap items-center gap-3 text-[10px] text-[var(--fg-muted)] py-2">
-          <span>Model: {summary.model || 'Default'}</span>
-          <span>Completed: {new Date(summary.completedAt).toLocaleDateString()}</span>
+          <span>Model: {summary!.model || 'Default'}</span>
+          <span>Completed: {new Date(summary!.completedAt).toLocaleDateString()}</span>
           <button
             onClick={handleClearResults}
             className="text-red-400 hover:text-red-300 transition"
@@ -205,20 +250,20 @@ export function MetricsContainer({ summary, onSummaryChange }: MetricsContainerP
         <div className="space-y-6">
           <div className="grid gap-6 lg:grid-cols-2">
             <div className="min-w-0">
-              <AccuracyChart results={summary.results} />
+              <AccuracyChart results={summary!.results} />
             </div>
             <div className="min-w-0">
-              <CitationChart coverage={summary.citationCoverage} />
+              <CitationChart coverage={summary!.citationCoverage} />
             </div>
           </div>
           <div className="min-w-0">
-            <ResponseTimeChart results={summary.results} />
+            <ResponseTimeChart results={summary!.results} />
           </div>
         </div>
       )}
 
       {activeTab === 'details' && (
-        <DetailsTable results={summary.results} />
+        <DetailsTable results={summary!.results} />
       )}
 
       {activeTab === 'export' && (
@@ -228,7 +273,7 @@ export function MetricsContainer({ summary, onSummaryChange }: MetricsContainerP
           </svg>
           <h3 className="text-lg font-semibold text-[var(--fg)] mb-2">Export Benchmark Report</h3>
           <p className="text-sm text-[var(--fg-muted)] mb-6 max-w-md mx-auto">
-            Download the full benchmark data including all {summary.results.length} question results, accuracy scores, and timing metrics.
+            Download the full benchmark data including all {summary!.results.length} question results, accuracy scores, and timing metrics.
           </p>
           <button
             onClick={() => {
@@ -236,7 +281,7 @@ export function MetricsContainer({ summary, onSummaryChange }: MetricsContainerP
               const url = URL.createObjectURL(blob);
               const a = document.createElement('a');
               a.href = url;
-              a.download = `benchmark-${new Date(summary.completedAt).toISOString().slice(0, 10)}.json`;
+              a.download = `benchmark-${new Date(summary!.completedAt).toISOString().slice(0, 10)}.json`;
               a.click();
               URL.revokeObjectURL(url);
             }}
