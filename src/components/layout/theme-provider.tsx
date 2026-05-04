@@ -19,7 +19,11 @@ export function useTheme() {
 }
 
 export function ThemeProvider({ children }: { children: ReactNode }) {
-  const [theme, setTheme] = useState<Theme>(() => (typeof window === 'undefined' ? 'dark' : getPreferences().theme));
+  const [theme, setTheme] = useState<Theme>('dark');
+  // Set theme on client only
+  useEffect(() => {
+    setTheme(getPreferences().theme);
+  }, []);
 
   useEffect(() => {
     document.documentElement.classList.toggle('dark', theme === 'dark');

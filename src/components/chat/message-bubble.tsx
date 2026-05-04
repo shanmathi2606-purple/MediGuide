@@ -6,6 +6,7 @@ import remarkGfm from 'remark-gfm';
 import type { ChatAction, Citation, Message } from '@/types';
 import { gsap } from '@/lib/gsap-init';
 import { normalizeModelMarkdown, renderModelChildren } from '@/lib/markdown';
+import { ClientTime } from '../shared/client-time';
 
 interface MessageBubbleProps {
   message: Message;
@@ -49,7 +50,7 @@ export function MessageBubble({ message, onCitationClick, onActionClick }: Messa
           </div>
           {/* Timestamp */}
           <p className="text-right mt-1 text-[10px] text-[var(--fg-muted)] opacity-0 group-hover:opacity-100 transition-opacity">
-            {new Date(message.timestamp).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}
+            <ClientTime time={message.timestamp} format="time" />
           </p>
         </div>
       </div>
@@ -78,7 +79,7 @@ export function MessageBubble({ message, onCitationClick, onActionClick }: Messa
         ) : null}
         {/* Timestamp */}
         <span className="text-[10px] text-[var(--fg-muted)] opacity-0 group-hover:opacity-100 transition-opacity ml-auto">
-          {new Date(message.timestamp).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}
+          <ClientTime time={message.timestamp} format="time" />
         </span>
       </div>
 

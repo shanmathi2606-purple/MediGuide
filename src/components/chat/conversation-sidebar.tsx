@@ -3,6 +3,7 @@
 import { useEffect, useRef, useState } from 'react';
 import type { StoredConversation, UserRole } from '@/types';
 import { gsap } from '@/lib/gsap-init';
+import { ClientTime } from '../shared/client-time';
 
 interface ConversationSidebarProps {
   activeId: string;
@@ -237,7 +238,7 @@ export function ConversationSidebar({
                 )}
                 <div className="flex items-center gap-2 mt-1.5">
                   <span className={`text-[10px] ${isActive ? 'text-[var(--accent)] opacity-70' : 'text-[var(--fg-muted)]'}`}>
-                    {new Date(conversation.updatedAt).toLocaleDateString()}
+                    <ClientTime time={conversation.updatedAt} format="date" />
                   </span>
                   <span className="text-[10px] text-[var(--fg-muted)] opacity-50">{msgCount} msgs</span>
                 </div>

@@ -153,32 +153,34 @@ export function ChatContainer() {
     const container = particlesRef.current;
     const particles: HTMLDivElement[] = [];
 
-    for (let i = 0; i < 20; i++) {
-      const p = document.createElement('div');
-      const size = Math.random() * 3 + 1;
-      p.style.cssText = `
-        position: absolute;
-        width: ${size}px;
-        height: ${size}px;
-        border-radius: 50%;
-        background: ${Math.random() > 0.5 ? 'rgba(0,212,255,0.3)' : 'rgba(139,92,246,0.25)'};
-        pointer-events: none;
-        left: ${Math.random() * 100}%;
-        top: ${Math.random() * 100}%;
-      `;
-      container.appendChild(p);
-      particles.push(p);
+    if (typeof window !== 'undefined') {
+      for (let i = 0; i < 20; i++) {
+        const p = document.createElement('div');
+        const size = Math.random() * 3 + 1;
+        p.style.cssText = `
+          position: absolute;
+          width: ${size}px;
+          height: ${size}px;
+          border-radius: 50%;
+          background: ${Math.random() > 0.5 ? 'rgba(0,212,255,0.3)' : 'rgba(139,92,246,0.25)'};
+          pointer-events: none;
+          left: ${Math.random() * 100}%;
+          top: ${Math.random() * 100}%;
+        `;
+        container.appendChild(p);
+        particles.push(p);
 
-      gsap.to(p, {
-        y: `random(-80, 80)`,
-        x: `random(-40, 40)`,
-        opacity: `random(0.1, 0.5)`,
-        duration: `random(8, 16)`,
-        repeat: -1,
-        yoyo: true,
-        ease: 'sine.inOut',
-        delay: Math.random() * 4,
-      });
+        gsap.to(p, {
+          y: `random(-80, 80)`,
+          x: `random(-40, 40)`,
+          opacity: `random(0.1, 0.5)`,
+          duration: `random(8, 16)`,
+          repeat: -1,
+          yoyo: true,
+          ease: 'sine.inOut',
+          delay: Math.random() * 4,
+        });
+      }
     }
 
     return () => {

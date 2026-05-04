@@ -2,6 +2,7 @@
 
 import Link from 'next/link';
 import type { StoredConversation } from '@/types';
+import { ClientTime } from '../shared/client-time';
 
 interface RecentConversationsProps {
   conversations: StoredConversation[];
@@ -22,7 +23,7 @@ export function RecentConversations({ conversations }: RecentConversationsProps)
         >
           <p className="text-sm font-medium text-[var(--fg)]">{conversation.title}</p>
           <p className="mt-2 text-xs text-[var(--fg-muted)]">
-            Updated {new Date(conversation.updatedAt).toLocaleString()}
+            Updated <ClientTime time={conversation.updatedAt} format="datetime" />
           </p>
         </Link>
       ))}
