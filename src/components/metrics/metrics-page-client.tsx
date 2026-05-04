@@ -18,9 +18,6 @@ export function MetricsPageClient() {
           <h1 className="mt-3 font-[family-name:var(--font-display)] text-4xl font-semibold tracking-tight text-[var(--fg)] md:text-5xl">
             RAG vs Non-RAG Metrics
           </h1>
-          <p className="mt-3 max-w-2xl text-base text-[var(--fg-secondary)]">
-            Compare accuracy, response time, and citation coverage across 100 sample gastric cancer questions.
-          </p>
         </div>
         <MetricsContainer summary={summary} onSummaryChange={setSummary} />
       </div>
