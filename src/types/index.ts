@@ -241,15 +241,17 @@ export type QuestionTopic =
 export interface SampleQuestion {
   id: number;
   question: string;
-  topic: QuestionTopic;
+  topic: string;
   keyPhrases: string[];
   difficulty: 'easy' | 'medium' | 'hard';
+  reference_answer?: string;
+  document?: string;
 }
 
 export interface BenchmarkResult {
   questionId: number;
   question: string;
-  topic: QuestionTopic;
+  topic: string;
   ragCorrect: boolean;
   nonRagCorrect: boolean;
   ragTime: number;
@@ -257,6 +259,12 @@ export interface BenchmarkResult {
   ragCitations: number;
   ragAnswer: string;
   nonRagAnswer: string;
+  ragBleu: number;
+  nonRagBleu: number;
+  ragPrecision: number;
+  nonRagPrecision: number;
+  ragRecall: number;
+  nonRagRecall: number;
 }
 
 export interface BenchmarkSummary {
@@ -265,6 +273,12 @@ export interface BenchmarkSummary {
   avgRagTime: number;
   avgNonRagTime: number;
   citationCoverage: number;
+  avgRagBleu: number;
+  avgNonRagBleu: number;
+  avgRagPrecision: number;
+  avgNonRagPrecision: number;
+  avgRagRecall: number;
+  avgNonRagRecall: number;
   results: BenchmarkResult[];
   model: string;
   completedAt: string;

@@ -23,22 +23,22 @@ export function CitationChart({ coverage }: CitationChartProps) {
   const COLORS = ['var(--accent)', 'var(--line-soft)'];
 
   if (!ready) {
-    return <div className="rounded-2xl border border-[var(--border)] p-5 h-[390px]" style={{ background: 'var(--bg-card)' }} />;
+    return <div className="rounded-2xl border border-[var(--border)] p-5 h-[220px]" style={{ background: 'var(--bg-card)' }} />;
   }
 
   return (
-    <div className="rounded-2xl border border-[var(--border)] p-5 h-[390px] flex flex-col" style={{ background: 'var(--bg-card)' }}>
-      <h3 className="text-sm font-semibold text-[var(--fg)] mb-4">Citation Coverage</h3>
-      <div className="flex flex-1 items-center justify-center">
-        <div className="relative" style={{ width: 200, height: 200 }}>
+    <div className="rounded-2xl border border-[var(--border)] p-5 h-[220px] flex flex-col" style={{ background: 'var(--bg-card)' }}>
+      <h3 className="text-sm font-semibold text-[var(--fg)] mb-3">Citation Coverage</h3>
+      <div className="flex flex-1 items-center justify-center gap-6">
+        <div className="relative flex-shrink-0" style={{ width: 120, height: 120 }}>
           <ResponsiveContainer width="100%" height="100%" minWidth={0} minHeight={1} debounce={50}>
             <PieChart>
               <Pie
                 data={data}
                 cx="50%"
                 cy="50%"
-                innerRadius={60}
-                outerRadius={85}
+                innerRadius={36}
+                outerRadius={54}
                 paddingAngle={2}
                 dataKey="value"
                 startAngle={90}
@@ -61,23 +61,22 @@ export function CitationChart({ coverage }: CitationChartProps) {
               />
             </PieChart>
           </ResponsiveContainer>
-          {/* Center label */}
           <div className="absolute inset-0 flex flex-col items-center justify-center">
-            <span className="text-2xl font-bold text-[var(--accent)] font-[family-name:var(--font-display)]">
+            <span className="text-lg font-bold text-[var(--accent)] font-[family-name:var(--font-display)]">
               {coverage.toFixed(1)}%
             </span>
-            <span className="text-[10px] text-[var(--fg-muted)] uppercase tracking-wider">Cited</span>
+            <span className="text-[9px] text-[var(--fg-muted)] uppercase tracking-wider">Cited</span>
           </div>
         </div>
-      </div>
-      <div className="flex justify-center gap-4 mt-3">
-        <div className="flex items-center gap-1.5 text-xs text-[var(--fg-muted)]">
-          <div className="w-2.5 h-2.5 rounded-full bg-[var(--accent)]" />
-          With Citations
-        </div>
-        <div className="flex items-center gap-1.5 text-xs text-[var(--fg-muted)]">
-          <div className="w-2.5 h-2.5 rounded-full" style={{ background: 'var(--line-soft)' }} />
-          Without
+        <div className="flex flex-col gap-2">
+          <div className="flex items-center gap-2 text-xs text-[var(--fg-muted)]">
+            <div className="w-2.5 h-2.5 rounded-full bg-[var(--accent)]" />
+            With Citations
+          </div>
+          <div className="flex items-center gap-2 text-xs text-[var(--fg-muted)]">
+            <div className="w-2.5 h-2.5 rounded-full" style={{ background: 'var(--line-soft)' }} />
+            Without
+          </div>
         </div>
       </div>
     </div>

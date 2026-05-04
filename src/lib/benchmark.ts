@@ -2,6 +2,56 @@ import type { SampleQuestion, BenchmarkResult, BenchmarkSummary, StreamChunk } f
 
 const BENCHMARK_STORAGE_KEY = 'gastric-cancer-benchmark';
 
+// ── NLP scoring helpers ──────────────────────────────────────────────────────
+
+function tokenize(text: string): string[] {
+  return text.toLowerCase().replace(/[^a-z0-9\s]/g, ' ').split(/\s+/).filter(Boolean);
+}
+
+function getNgrams(tokens: string[], n: number): Map<string, number> {
+  const map = new Map<string, number>();
+  for (let i = 0; i <= tokens.length - n; i++) {
+    const gram = tokens.slice(i, i + n).join(' ');
+    map.set(gram, (map.get(gram) ?? 0) + 1);
+  }
+  return map;
+}
+
+function modifiedPrecision(hyp: string[], ref: string[], n: number): number {
+  const hypGrams = getNgrams(hyp, n);
+  const refGrams = getNgrams(ref, n);
+  let clip = 0, total = 0;
+  for (const [gram, cnt] of hypGrams) {
+    total += cnt;
+    clip += Math.min(cnt, refGrams.get(gram) ?? 0);
+  }
+  return total === 0 ? 0 : clip / total;
+}
+
+export function computeBLEU(hypothesis: string, reference: string): number {
+  const hyp = tokenize(hypothesis);
+  const ref = tokenize(reference);
+  if (hyp.length === 0 || ref.length === 0) return 0;
+  const bp = hyp.length >= ref.length ? 1 : Math.exp(1 - ref.length / hyp.length);
+  const maxN = Math.min(4, hyp.length, ref.length);
+  const logPrecs: number[] = [];
+  for (let n = 1; n <= maxN; n++) {
+    const p = modifiedPrecision(hyp, ref, n);
+    if (p === 0) return 0;
+    logPrecs.push(Math.log(p));
+  }
+  if (logPrecs.length === 0) return 0;
+  return bp * Math.exp(logPrecs.reduce((a, b) => a + b, 0) / logPrecs.length);
+}
+
+export function computePrecisionRecall(hypothesis: string, reference: string): { precision: number; recall: number } {
+  const hypSet = new Set(tokenize(hypothesis));
+  const refSet = new Set(tokenize(reference));
+  if (hypSet.size === 0 || refSet.size === 0) return { precision: 0, recall: 0 };
+  const intersection = [...hypSet].filter((t) => refSet.has(t)).length;
+  return { precision: intersection / hypSet.size, recall: intersection / refSet.size };
+}
+
 export function getBenchmarkResults(): BenchmarkSummary | null {
   if (typeof window === 'undefined') return null;
   const stored = localStorage.getItem(BENCHMARK_STORAGE_KEY);
@@ -85,6 +135,7 @@ export async function runBenchmark(
   model: string,
   onProgress: (progress: BenchmarkProgress) => void,
   signal?: AbortSignal,
+  onResult?: (result: BenchmarkResult) => void,
 ): Promise<BenchmarkSummary> {
   const results: BenchmarkResult[] = [];
   const BATCH_SIZE = 2;
@@ -119,7 +170,10 @@ export async function runBenchmark(
           }
         }
 
-        return {
+        const reference = q.reference_answer ?? q.keyPhrases.join(' ');
+        const { precision: ragPrecision, recall: ragRecall } = computePrecisionRecall(ragResult.answer, reference);
+        const { precision: nonRagPrecision, recall: nonRagRecall } = computePrecisionRecall(nonRagResult.answer, reference);
+        const result: BenchmarkResult = {
           questionId: q.id,
           question: q.question,
           topic: q.topic,
@@ -130,7 +184,15 @@ export async function runBenchmark(
           ragCitations: countCitations(ragResult.answer),
           ragAnswer: ragResult.answer,
           nonRagAnswer: nonRagResult.answer,
-        } satisfies BenchmarkResult;
+          ragBleu: computeBLEU(ragResult.answer, reference),
+          nonRagBleu: computeBLEU(nonRagResult.answer, reference),
+          ragPrecision,
+          nonRagPrecision,
+          ragRecall,
+          nonRagRecall,
+        };
+        onResult?.(result);
+        return result;
       }),
     );
 
@@ -145,12 +207,19 @@ export async function runBenchmark(
   const nonRagCorrectCount = results.filter((r) => r.nonRagCorrect).length;
   const ragWithCitations = results.filter((r) => r.ragCitations > 0).length;
 
+  const n = results.length;
   const summary: BenchmarkSummary = {
-    ragAccuracy: (ragCorrectCount / results.length) * 100,
-    nonRagAccuracy: (nonRagCorrectCount / results.length) * 100,
-    avgRagTime: results.reduce((sum, r) => sum + r.ragTime, 0) / results.length,
-    avgNonRagTime: results.reduce((sum, r) => sum + r.nonRagTime, 0) / results.length,
-    citationCoverage: (ragWithCitations / results.length) * 100,
+    ragAccuracy: (ragCorrectCount / n) * 100,
+    nonRagAccuracy: (nonRagCorrectCount / n) * 100,
+    avgRagTime: results.reduce((sum, r) => sum + r.ragTime, 0) / n,
+    avgNonRagTime: results.reduce((sum, r) => sum + r.nonRagTime, 0) / n,
+    citationCoverage: (ragWithCitations / n) * 100,
+    avgRagBleu: (results.reduce((sum, r) => sum + r.ragBleu, 0) / n) * 100,
+    avgNonRagBleu: (results.reduce((sum, r) => sum + r.nonRagBleu, 0) / n) * 100,
+    avgRagPrecision: (results.reduce((sum, r) => sum + r.ragPrecision, 0) / n) * 100,
+    avgNonRagPrecision: (results.reduce((sum, r) => sum + r.nonRagPrecision, 0) / n) * 100,
+    avgRagRecall: (results.reduce((sum, r) => sum + r.ragRecall, 0) / n) * 100,
+    avgNonRagRecall: (results.reduce((sum, r) => sum + r.nonRagRecall, 0) / n) * 100,
     results,
     model,
     completedAt: new Date().toISOString(),

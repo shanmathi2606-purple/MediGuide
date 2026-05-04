@@ -1,8 +1,8 @@
 'use client';
 
-import { useState, useRef } from 'react';
+import { useState, useRef, useCallback } from 'react';
 import Papa from 'papaparse';
-import type { BenchmarkSummary } from '@/types';
+import type { BenchmarkSummary, BenchmarkResult } from '@/types';
 import { runBenchmark, clearBenchmarkResults, type BenchmarkProgress } from '@/lib/benchmark';
 import { SAMPLE_QUESTIONS } from '@/data/sample-questions';
 import { HeroCounters } from './hero-counters';
@@ -10,6 +10,7 @@ import { AccuracyChart } from './accuracy-chart';
 import { ResponseTimeChart } from './response-time-chart';
 import { CitationChart } from './citation-chart';
 import { DetailsTable } from './details-table';
+import { NlpMetricsChart } from './nlp-metrics-chart';
 
 interface MetricsContainerProps {
   summary: BenchmarkSummary | null;
@@ -18,27 +19,38 @@ interface MetricsContainerProps {
 
 type Tab = 'overview' | 'details' | 'export';
 
+function pct(v: number) { return `${(v * 100).toFixed(0)}%`; }
+function metricColor(rag: number, nonRag: number) {
+  if (rag > nonRag) return { rag: '#10b981', nonRag: '#ef4444' };
+  if (nonRag > rag) return { rag: '#ef4444', nonRag: '#10b981' };
+  return { rag: 'var(--fg-muted)', nonRag: 'var(--fg-muted)' };
+}
+
 export function MetricsContainer({ summary, onSummaryChange }: MetricsContainerProps) {
   const [activeTab, setActiveTab] = useState<Tab>('overview');
   const [isRunning, setIsRunning] = useState(false);
   const [progress, setProgress] = useState<BenchmarkProgress | null>(null);
+  const [liveResults, setLiveResults] = useState<BenchmarkResult[]>([]);
   const abortRef = useRef<AbortController | null>(null);
+  const fileInputRef = useRef<HTMLInputElement | null>(null);
 
-  // Store uploaded questions if any
   const [uploadedQuestions, setUploadedQuestions] = useState<any[] | null>(null);
+  const [isDragging, setIsDragging] = useState(false);
 
   async function handleRunBenchmark() {
     setIsRunning(true);
     setProgress(null);
+    setLiveResults([]);
     abortRef.current = new AbortController();
 
     try {
       const questions = uploadedQuestions || SAMPLE_QUESTIONS;
       const result = await runBenchmark(
         questions,
-        '', // use default model
+        '',
         (p) => setProgress(p),
         abortRef.current.signal,
+        (r) => setLiveResults((prev) => [...prev, r]),
       );
       onSummaryChange(result);
     } catch (err) {
@@ -68,10 +80,8 @@ export function MetricsContainer({ summary, onSummaryChange }: MetricsContainerP
     { key: 'export', label: 'Export' },
   ];
 
-  // File upload handler
-  function handleFileUpload(e: React.ChangeEvent<HTMLInputElement>) {
-    const file = e.target.files?.[0];
-    if (!file) return;
+  // File parse helper — shared by input change and drop
+  const parseFile = useCallback((file: File) => {
     const ext = file.name.split('.').pop()?.toLowerCase();
     const reader = new FileReader();
     reader.onload = (event) => {
@@ -98,25 +108,69 @@ export function MetricsContainer({ summary, onSummaryChange }: MetricsContainerP
     };
     if (ext === 'json' || ext === 'csv') reader.readAsText(file);
     else alert('Unsupported file type.');
+  }, []);
+
+  function handleFileUpload(e: React.ChangeEvent<HTMLInputElement>) {
+    const file = e.target.files?.[0];
+    if (file) parseFile(file);
+    // reset so the same file can be re-selected
+    e.target.value = '';
   }
 
-  // No data yet — show run benchmark UI
-  if (!summary) {
+  function handleDrop(e: React.DragEvent) {
+    e.preventDefault();
+    setIsDragging(false);
+    const file = e.dataTransfer.files?.[0];
+    if (file) parseFile(file);
+  }
+
+  const questionCount = (uploadedQuestions ?? SAMPLE_QUESTIONS).length;
+
+  // Hidden file input — always rendered, triggered by fileInputRef.current.click()
+  const hiddenFileInput = (
+    <input
+      ref={fileInputRef}
+      type="file"
+      accept=".csv,.json"
+      className="hidden"
+      onChange={handleFileUpload}
+    />
+  );
+
+  // No summary and no live results yet — show the upload + run UI
+  if (!summary && liveResults.length === 0 && !isRunning) {
     return (
       <div className="flex flex-col items-center justify-center py-20 px-4">
-        <div className="mb-6">
-          <input
-            type="file"
-            accept=".csv,.json"
-            onChange={handleFileUpload}
-            className="block w-full text-sm text-gray-500 file:mr-4 file:py-2 file:px-4 file:rounded-full file:border-0 file:text-sm file:font-semibold file:bg-[var(--accent-soft)] file:text-[var(--accent)] hover:file:bg-[var(--accent)] hover:file:text-white"
-          />
-          {uploadedQuestions && (
-            <div className="mt-2 text-xs text-[var(--fg-muted)]">{uploadedQuestions.length} questions loaded from file.</div>
-          )}
+        {hiddenFileInput}
+        <div
+          className="mb-6 w-full max-w-md rounded-2xl border-2 border-dashed transition-colors cursor-pointer"
+          style={{
+            borderColor: isDragging ? 'var(--accent)' : 'color-mix(in srgb, var(--accent) 30%, transparent)',
+            background: isDragging ? 'var(--accent-soft)' : 'transparent',
+          }}
+          onClick={() => fileInputRef.current?.click()}
+          onDragOver={(e) => { e.preventDefault(); setIsDragging(true); }}
+          onDragLeave={() => setIsDragging(false)}
+          onDrop={handleDrop}
+        >
+          <div className="flex flex-col items-center gap-2 py-8 px-4 select-none">
+            <svg className="w-8 h-8" viewBox="0 0 24 24" fill="none" stroke="var(--accent)" strokeWidth={1.5}>
+              <path d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1M12 12V4m0 0l-3 3m3-3l3 3" strokeLinecap="round" strokeLinejoin="round" />
+            </svg>
+            {uploadedQuestions ? (
+              <p className="text-sm font-semibold" style={{ color: 'var(--accent)' }}>
+                ✓ {uploadedQuestions.length} questions loaded
+              </p>
+            ) : (
+              <p className="text-sm text-[var(--fg-muted)]">
+                <span style={{ color: 'var(--accent)' }}>Click to upload</span> or drag &amp; drop
+              </p>
+            )}
+            <p className="text-[11px] text-[var(--fg-muted)]">.json or .csv</p>
+          </div>
         </div>
         <div
-          className="w-24 h-24 rounded-full flex items-center justify-center"
+          className="w-24 h-24 rounded-full flex items-center justify-center mb-6"
           style={{ background: 'var(--accent-soft)', border: '1px solid rgba(0,212,255,0.15)' }}
         >
           <svg className="w-12 h-12" viewBox="0 0 24 24" fill="none" stroke="var(--accent)" strokeWidth={1.5}>
@@ -127,45 +181,104 @@ export function MetricsContainer({ summary, onSummaryChange }: MetricsContainerP
           No Benchmark Data Yet
         </h2>
         <p className="text-sm text-[var(--fg-muted)] text-center max-w-md mb-6">
-          Run a benchmark to compare RAG vs Non-RAG performance across {SAMPLE_QUESTIONS.length} sample gastric cancer questions.
-          This will take several minutes.
+          Upload a JSON file and run a benchmark to compare RAG vs Non-RAG across BLEU, Precision, and Recall.
         </p>
-        {isRunning ? (
-          <div className="w-full max-w-md">
-            <div className="flex items-center justify-between mb-2">
-              <span className="text-xs text-[var(--accent)]">
-                Running question {progress?.current || 0} / {progress?.total || SAMPLE_QUESTIONS.length}
+        <button
+          onClick={handleRunBenchmark}
+          className="rounded-xl px-6 py-3 text-sm font-semibold text-[var(--on-accent)] transition hover:scale-105 active:scale-95"
+          style={{ background: 'linear-gradient(135deg, var(--accent), var(--accent2))' }}
+        >
+          Run Benchmark ({questionCount} questions)
+        </button>
+      </div>
+    );
+  }
+
+  // Running — show progress bar + live comparison table
+  if (!summary) {
+    return (
+      <div className="space-y-6">
+        {hiddenFileInput}
+        {/* Progress bar */}
+        <div className="rounded-xl border border-[var(--accent)]/20 px-5 py-4" style={{ background: 'rgba(0,212,255,0.04)' }}>
+          <div className="flex items-center justify-between mb-2">
+            <div className="flex items-center gap-2">
+              <div className="w-2 h-2 rounded-full bg-[var(--accent)] animate-pulse" />
+              <span className="text-sm font-medium text-[var(--accent)]">
+                {isRunning
+                  ? `Running question ${progress?.current ?? 0} / ${progress?.total ?? questionCount}`
+                  : `${liveResults.length} questions completed`}
               </span>
-              <button
-                onClick={handleStopBenchmark}
-                className="text-xs text-red-400 hover:text-red-300 transition"
-              >
+            </div>
+            {isRunning && (
+              <button onClick={handleStopBenchmark} className="text-xs text-red-400 hover:text-red-300 transition">
                 Stop
               </button>
-            </div>
-            <div className="w-full h-2 rounded-full overflow-hidden" style={{ background: 'var(--bg-secondary)' }}>
-              <div
-                className="h-full rounded-full transition-all duration-300"
-                style={{
-                  width: `${((progress?.current || 0) / (progress?.total || 1)) * 100}%`,
-                  background: 'linear-gradient(90deg, var(--accent), var(--accent2))',
-                }}
-              />
-            </div>
-            {progress?.currentQuestion && (
-              <p className="mt-2 text-[10px] text-[var(--fg-muted)] truncate">
-                {progress.currentQuestion}
-              </p>
             )}
           </div>
-        ) : (
-          <button
-            onClick={handleRunBenchmark}
-            className="rounded-xl px-6 py-3 text-sm font-semibold text-[var(--on-accent)] transition hover:scale-105 active:scale-95"
-            style={{ background: 'linear-gradient(135deg, var(--accent), var(--accent2))' }}
-          >
-            Run Benchmark ({SAMPLE_QUESTIONS.length} questions)
-          </button>
+          <div className="w-full h-2 rounded-full overflow-hidden" style={{ background: 'var(--bg-secondary)' }}>
+            <div
+              className="h-full rounded-full transition-all duration-300"
+              style={{
+                width: `${((progress?.current ?? liveResults.length) / (progress?.total ?? questionCount)) * 100}%`,
+                background: 'linear-gradient(90deg, var(--accent), var(--accent2))',
+              }}
+            />
+          </div>
+          {progress?.currentQuestion && (
+            <p className="mt-2 text-[10px] text-[var(--fg-muted)] truncate">{progress.currentQuestion}</p>
+          )}
+        </div>
+
+        {/* Live comparison table */}
+        {liveResults.length > 0 && (
+          <div className="rounded-2xl border border-[var(--border)] overflow-hidden" style={{ background: 'var(--bg-card)' }}>
+            <div className="px-5 py-3 border-b border-[var(--border)] flex items-center justify-between">
+              <span className="text-sm font-semibold text-[var(--fg)]">Live Results — RAG vs Non-RAG</span>
+              <span className="text-[10px] text-[var(--fg-muted)]">{liveResults.length} completed</span>
+            </div>
+            <div className="overflow-x-auto max-h-[520px] overflow-y-auto no-scrollbar">
+              <table className="w-full text-xs">
+                <thead className="sticky top-0 z-10" style={{ background: 'var(--bg-secondary)' }}>
+                  <tr>
+                    <th className="px-3 py-2.5 text-left font-medium text-[var(--fg-muted)] whitespace-nowrap">#</th>
+                    <th className="px-3 py-2.5 text-left font-medium text-[var(--fg-muted)]">Question</th>
+                    <th className="px-3 py-2.5 text-left font-medium text-[var(--fg-muted)] whitespace-nowrap">Topic</th>
+                    <th className="px-3 py-2.5 text-center font-medium whitespace-nowrap" style={{ color: 'var(--accent)' }}>RAG BLEU</th>
+                    <th className="px-3 py-2.5 text-center font-medium whitespace-nowrap" style={{ color: 'var(--accent2)' }}>Non-RAG BLEU</th>
+                    <th className="px-3 py-2.5 text-center font-medium whitespace-nowrap" style={{ color: 'var(--accent)' }}>RAG Prec.</th>
+                    <th className="px-3 py-2.5 text-center font-medium whitespace-nowrap" style={{ color: 'var(--accent2)' }}>NR Prec.</th>
+                    <th className="px-3 py-2.5 text-center font-medium whitespace-nowrap" style={{ color: 'var(--accent)' }}>RAG Recall</th>
+                    <th className="px-3 py-2.5 text-center font-medium whitespace-nowrap" style={{ color: 'var(--accent2)' }}>NR Recall</th>
+                    <th className="px-3 py-2.5 text-right font-medium text-[var(--fg-muted)] whitespace-nowrap">RAG Time</th>
+                    <th className="px-3 py-2.5 text-right font-medium text-[var(--fg-muted)] whitespace-nowrap">NR Time</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  {liveResults.map((r) => {
+                    const bleuC = metricColor(r.ragBleu, r.nonRagBleu);
+                    const precC = metricColor(r.ragPrecision, r.nonRagPrecision);
+                    const recC = metricColor(r.ragRecall, r.nonRagRecall);
+                    return (
+                      <tr key={r.questionId} className="border-t border-[var(--border)] hover:bg-[var(--bg-card-hover)] transition-colors">
+                        <td className="px-3 py-2 text-[var(--fg-muted)]">{r.questionId}</td>
+                        <td className="px-3 py-2 text-[var(--fg)] max-w-[280px] text-wrap-anywhere">{r.question}</td>
+                        <td className="px-3 py-2 text-[var(--fg-muted)] whitespace-nowrap capitalize">{r.topic}</td>
+                        <td className="px-3 py-2 text-center font-semibold whitespace-nowrap" style={{ color: bleuC.rag }}>{pct(r.ragBleu)}</td>
+                        <td className="px-3 py-2 text-center font-semibold whitespace-nowrap" style={{ color: bleuC.nonRag }}>{pct(r.nonRagBleu)}</td>
+                        <td className="px-3 py-2 text-center font-semibold whitespace-nowrap" style={{ color: precC.rag }}>{pct(r.ragPrecision)}</td>
+                        <td className="px-3 py-2 text-center font-semibold whitespace-nowrap" style={{ color: precC.nonRag }}>{pct(r.nonRagPrecision)}</td>
+                        <td className="px-3 py-2 text-center font-semibold whitespace-nowrap" style={{ color: recC.rag }}>{pct(r.ragRecall)}</td>
+                        <td className="px-3 py-2 text-center font-semibold whitespace-nowrap" style={{ color: recC.nonRag }}>{pct(r.nonRagRecall)}</td>
+                        <td className="px-3 py-2 text-right text-[var(--fg-muted)] whitespace-nowrap">{(r.ragTime / 1000).toFixed(1)}s</td>
+                        <td className="px-3 py-2 text-right text-[var(--fg-muted)] whitespace-nowrap">{(r.nonRagTime / 1000).toFixed(1)}s</td>
+                      </tr>
+                    );
+                  })}
+                </tbody>
+              </table>
+            </div>
+          </div>
         )}
       </div>
     );
@@ -174,6 +287,7 @@ export function MetricsContainer({ summary, onSummaryChange }: MetricsContainerP
   // summary is guaranteed non-null here
   return (
     <div className="space-y-6">
+      {hiddenFileInput}
       {/* Hero counters */}
       <HeroCounters
         ragAccuracy={summary!.ragAccuracy}
@@ -181,6 +295,12 @@ export function MetricsContainer({ summary, onSummaryChange }: MetricsContainerP
         avgRagTime={summary!.avgRagTime}
         avgNonRagTime={summary!.avgNonRagTime}
         citationCoverage={summary!.citationCoverage}
+        avgRagBleu={summary!.avgRagBleu ?? 0}
+        avgNonRagBleu={summary!.avgNonRagBleu ?? 0}
+        avgRagPrecision={summary!.avgRagPrecision ?? 0}
+        avgNonRagPrecision={summary!.avgNonRagPrecision ?? 0}
+        avgRagRecall={summary!.avgRagRecall ?? 0}
+        avgNonRagRecall={summary!.avgNonRagRecall ?? 0}
       />
 
       {/* Tabs */}
@@ -209,6 +329,13 @@ export function MetricsContainer({ summary, onSummaryChange }: MetricsContainerP
         <div className="ml-auto flex flex-wrap items-center gap-3 text-[10px] text-[var(--fg-muted)] py-2">
           <span>Model: {summary!.model || 'Default'}</span>
           <span>Completed: {new Date(summary!.completedAt).toLocaleDateString()}</span>
+          <button
+            type="button"
+            onClick={() => fileInputRef.current?.click()}
+            className="text-[var(--fg-muted)] hover:text-[var(--fg)] transition"
+          >
+            {uploadedQuestions ? `↑ ${uploadedQuestions.length} qs` : 'Upload'}
+          </button>
           <button
             onClick={handleClearResults}
             className="text-red-400 hover:text-red-300 transition"
@@ -248,16 +375,22 @@ export function MetricsContainer({ summary, onSummaryChange }: MetricsContainerP
       {/* Tab content */}
       {activeTab === 'overview' && (
         <div className="space-y-6">
-          <div className="grid gap-6 lg:grid-cols-2">
+          {/* Row 1: BLEU, Precision, Recall bar charts */}
+          <div className="grid gap-6 lg:grid-cols-3">
+            <NlpMetricsChart results={summary!.results} />
+          </div>
+          {/* Row 2: Response time */}
+          <div className="min-w-0">
+            <ResponseTimeChart results={summary!.results} />
+          </div>
+          {/* Row 3: Accuracy + Citation side by side (smaller) */}
+          <div className="grid gap-6 lg:grid-cols-[1fr_240px]">
             <div className="min-w-0">
-              <AccuracyChart results={summary!.results} />
+              <AccuracyChart results={summary!.results} compact />
             </div>
             <div className="min-w-0">
               <CitationChart coverage={summary!.citationCoverage} />
             </div>
-          </div>
-          <div className="min-w-0">
-            <ResponseTimeChart results={summary!.results} />
           </div>
         </div>
       )}
